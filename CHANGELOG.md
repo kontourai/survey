@@ -1,5 +1,12 @@
 # Changelog
 
+## [9.1.0](https://github.com/kontourai/survey/compare/v9.0.0...v9.1.0) (2026-12-14)
+
+
+### Features
+
+* group authorized reviews and compare exact evidence bindings ([#385](https://github.com/kontourai/survey/issues/385)) ([bdde118](https://github.com/kontourai/survey/commit/bdde118aae9616a8c358d994369c50aec640f23e))
+
 ## [9.0.0](https://github.com/kontourai/survey/compare/v8.4.0...v9.0.0) (2026-11-12)
 
 
