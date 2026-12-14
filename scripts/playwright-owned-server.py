@@ -1,5 +1,5 @@
 """Verification-only loopback fixture. The serving socket is never handed off."""
-import http.server
+from playwright_server import Handler as StaticHandler, ModuleServer
 import json
 import os
 import sys
@@ -8,7 +8,7 @@ import threading
 identity = {"token": sys.argv[1], "pid": os.getpid()}
 
 
-class Handler(http.server.SimpleHTTPRequestHandler):
+class Handler(StaticHandler):
     def do_GET(self):
         if self.path == "/__survey_playwright_owner":
             payload = json.dumps(identity).encode()
@@ -26,7 +26,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 
 # The OS assigns the port to the actual HTTP server, which keeps it until exit.
-with http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
+with ModuleServer(("127.0.0.1", 0), Handler) as server:
     identity["port"] = server.server_port
     print(json.dumps(identity), flush=True)
 
