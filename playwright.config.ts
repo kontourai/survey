@@ -32,7 +32,7 @@ export default defineConfig({
     trace: "on-first-retry",
   },
   webServer: owner === undefined ? {
-    command: `${runtime.buildCommand}python3 -m http.server ${runtime.port} --bind 127.0.0.1`,
+    command: `${runtime.buildCommand}python3 -B scripts/playwright_server.py ${runtime.port}`,
     url: `${runtime.baseURL}/examples/review-workbench/index.html`,
     reuseExistingServer: false,
     timeout: 120_000,

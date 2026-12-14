@@ -24,7 +24,7 @@ export async function assertOwnedServer(identity) {
 
 export async function startOwnedServer({ cwd = process.cwd() } = {}) {
   const token = randomUUID();
-  const child = spawn("python3", ["-u", fileURLToPath(new URL("./playwright-owned-server.py", import.meta.url)), token], {
+  const child = spawn("python3", ["-B", "-u", fileURLToPath(new URL("./playwright-owned-server.py", import.meta.url)), token], {
     cwd, windowsHide: true, stdio: ["pipe", "pipe", "inherit"],
   });
   const closed = new Promise((resolve) => child.once("close", (code, signal) => resolve({ code, signal })));

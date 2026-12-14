@@ -1324,3 +1324,17 @@ summary rebuilt from the canonical item, selected decision and
 `queuePresentation` labels/context. Display hints supply neither testimony nor
 authority; producers that need to retain their exact presentation must preserve
 it separately alongside their domain review basis.
+
+### Present related review work
+
+Call `groupReviewSources(rows, identify)` after authorizing the rows. Return
+a scope and an exact source identifier for each row, or undefined to leave
+it separate. Rows retain their original order within each group. Grouping
+gives the reviewer context. Each decision still belongs to its own subject,
+field and evidence.
+
+Use `sameReviewEvidence(prior, current)` to compare the subject, field and
+complete observation fingerprint. Include source identity, schema and relevant
+configuration in that fingerprint. Omit it on incomplete reads. Even with an
+exact match the host must check reviewer authority, later edits and the
+requested action before applying policy. This comparison cannot grant approval.
