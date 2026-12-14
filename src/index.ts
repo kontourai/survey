@@ -448,3 +448,4 @@ export {
 
 export { createEntityProposal, entityProposalToReviewItem, entityOutcomeFromDecision, projectEntityReviews, planEntityReviewBatch } from "./entity-review.js";
 export type { EntityEvidence, EntityOperation, EntityAlternative, EntityProposalInput, EntityProposal, EntityDisposition, EntityOutcome, EntityProjectionRecord } from "./entity-review.js";
+export { groupReviewSources, sameReviewEvidence, type ReviewEvidenceKey } from "./review-groups.js";
