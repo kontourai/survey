@@ -30,6 +30,10 @@
       "types": "./dist/src/review-workbench/server-review-session.d.ts",
       "default": "./dist/src/review-workbench/server-review-session.js"
     },
+    "./review-card": {
+      "types": "./dist/src/review-card/hosted-review-card.d.ts",
+      "default": "./dist/src/review-card/hosted-review-card.js"
+    },
     "./review-workbench.css": "./dist/src/review-workbench/review-workbench.css",
     "./review-workbench/standalone.css": "./dist/src/review-workbench/review-workbench.standalone.css",
     "./example-data/public-field-review": "./dist/example-data/public-field-review.js",

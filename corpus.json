@@ -56,6 +56,13 @@
       "section": "Guides"
     },
     {
+      "source": "docs/hosted-review-card.md",
+      "section": "Guides",
+      "covers": [
+        "src/review-card/**"
+      ]
+    },
+    {
       "source": "docs/review-console.md",
       "section": "Guides"
     },
@@ -207,6 +214,11 @@
       "id": "review-mcp-tools",
       "title": "Review MCP tools",
       "source": "docs/review-mcp.md#tool-table"
+    },
+    {
+      "id": "hosted-review-card",
+      "title": "Hosted review card: host security obligations",
+      "source": "docs/hosted-review-card.md#host-security-obligations"
     },
     {
       "id": "adversarial-passes",

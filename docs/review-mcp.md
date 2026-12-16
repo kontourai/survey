@@ -41,12 +41,26 @@ Options:
 | `survey_review_item` | `itemName: string` | Full item detail: current vs proposed values, confidence, source refs, excerpts, and current decision |
 | `survey_review_decide` | `itemName: string`, `decision: "accept" \| "hold" \| "reject" \| "could-not-confirm" \| "select"`, `note?: string`, `reason?: string`, `attemptEvidenceIds?: string[]`, `candidateId?: string` | Applies the decision through the real session APIs and persists atomically. `reason` is required and non-empty for `could-not-confirm`. `candidateId` is required for `select`. |
 
+### Human-attested sessions are read-only
+
 `survey_review_decide` refuses a session whose snapshot is attested
 `reviewerKind: "human"` (see [Reviewer kind](./record-contracts.md#reviewer-kind)):
 this server authenticates nobody, so it cannot tell a person from the agent
-driving the client. Decide such a session through a host that authenticates the
-reviewer. Decisions it records on an `agent`-attested or unattested session carry
-that session's kind.
+driving the client. Every surface says so up front:
+
+- `survey_review_queue` and `survey_review_item` text opens with "Read-only:
+  this session is attested as a human reviewer's, …", and their JSON carries
+  `readOnly: true`.
+- The UI card shows the same explanation. It renders no decision button, no
+  conflict "Use this value" control, no note field, and no script that could
+  post a decision.
+
+No flag or CLI option turns on human writing, and the server does not register
+the hosted card's `survey_review_request_decision` intent tool. Decide such a
+session through a host that signs the reviewer in, for example with the
+[hosted review card](./hosted-review-card.md). Decisions this server records on
+an `agent`-attested or unattested session carry that session's kind, and those
+sessions keep every control described below.
 
 Decision mapping:
 
@@ -107,6 +121,10 @@ The HTML card is compact and fully self-contained (no external network requests)
 - Current decision badge (if any)
 - A reviewer note textarea
 - Accept / Hold / Reject / Could not confirm buttons
+
+On a human-attested session the note textarea, the buttons, and the script are
+omitted (see [Human-attested sessions are read-only](#human-attested-sessions-are-read-only)).
+The value grid collapses to one column in narrow frames.
 
 Buttons post back to the host using the MCP guest-to-host postMessage protocol:
 

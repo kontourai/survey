@@ -9,6 +9,8 @@ evidence:
     ref: docs/record-contracts.md
   - kind: doc
     ref: src/producer-discipline.ts
+  - kind: doc
+    ref: docs/hosted-review-card.md
 ---
 # Reviewer Kind
 
@@ -58,6 +60,24 @@ and its event stream to the session stays with the host's authenticated ingress.
 Producer `confidenceBasis` overrides cannot raise an attested agent or rule to a
 human authority. The review proof binds an attested kind (absent kind, same
 digest), and calibration counts human labels only.
+
+## Hosted cards request; the signed-in host decides (2026-12-16)
+
+A signed-in host needs a person to decide items in place, for example in an
+admin chat, without Survey authenticating anyone. `@kontourai/survey/review-card`
+renders a card whose buttons post a `survey_review_request_decision` intent, a
+tool name no Survey server registers and that must never be forwarded to
+`survey_review_decide`. The intent carries only a per-card random binding, the
+item name, and `accept` or `hold`. The binding is opaque and is not a
+credential. The host checks the frame, parses the intent strictly, confirms with
+the person outside the card, authorizes them, re-checks the current item, and
+writes through its own writer with the kind it attests. The card itself writes,
+authorizes, and attests nothing.
+
+The standalone MCP server stays refused on a human-attested session and now
+says so on every surface: a read-only explanation in text and card, `readOnly`
+in data, and a card with no decision control or submitting script. There is no
+flag or CLI path that lets it write as a human.
 
 ## Not decided
 

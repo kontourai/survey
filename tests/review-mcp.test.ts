@@ -779,3 +779,127 @@ test("MCP decision calls cannot append to a workflow-consumed console session", 
     await rm(tmpDir, { recursive: true });
   }
 });
+
+describe("standalone MCP on a human-attested session is read-only", () => {
+  /**
+   * The stdio server authenticates nobody, so a human-attested session is
+   * shown read-only on every surface: a notice in text and card, no decision
+   * control (including a conflict's "Use this value"), no script that could
+   * post one, and every decision path refused with nothing written.
+   */
+  async function serveSession(reviewerKind: "human" | "agent" | undefined, conflict: boolean) {
+    const tmpDir = await mkdtemp(join(tmpdir(), "survey-mcp-read-only-"));
+    const sessionPath = join(tmpDir, "session.json");
+    const content = JSON.parse(await readFile("example-data/mcp-review-session.json", "utf8"));
+    if (reviewerKind) content.snapshot.reviewerKind = reviewerKind;
+    const active = content.snapshot.items[0];
+    if (conflict) {
+      const proposed = active.spec.candidates.find((candidate: { role: string }) => candidate.role === "proposed");
+      active.spec.candidates.push({ ...proposed, id: `${proposed.id}:rival`, value: "Weekdays 7am-7pm" });
+      active.spec.candidateSetStatus = "conflict";
+    }
+    const original = JSON.stringify(content);
+    await writeFile(sessionPath, original);
+    const server = spawn("node", ["bin/survey-review-mcp.mjs", "--session", sessionPath], { stdio: ["pipe", "pipe", "inherit"] });
+    const responses = collectResponses(server.stdout!);
+    send(server, { jsonrpc: "2.0", id: 1, method: "server/discover", params: { _meta: modernMeta() } });
+    await responses.next(1);
+    let nextId = 2;
+    return {
+      itemName: active.metadata.name as string,
+      async call(name: string, args: Record<string, unknown>) {
+        const id = nextId++;
+        send(server, { jsonrpc: "2.0", id, method: "tools/call", params: { _meta: modernMeta(), name, arguments: args } });
+        return responses.next(id);
+      },
+      async read(uri: string) {
+        const id = nextId++;
+        send(server, { jsonrpc: "2.0", id, method: "resources/read", params: { _meta: modernMeta(), uri } });
+        return responses.next(id);
+      },
+      async stored() { return readFile(sessionPath, "utf8"); },
+      original,
+      async close() {
+        server.stdin!.end();
+        await once(server, "exit");
+        await rm(tmpDir, { recursive: true, force: true });
+      },
+    };
+  }
+
+  const cardOf = (response: JsonRpcResponse) => (response.result?.content.find((entry) => entry.type === "resource")?.resource as { text?: string } | undefined)?.text ?? "";
+  const textOf = (response: JsonRpcResponse) => response.result?.content[0]?.text ?? "";
+  const READ_ONLY = /Read-only: this session is attested as a human reviewer(?:'|&#39;)s/;
+
+  test("shows the read-only explanation and no decision controls or submitting script in text, data, and card", async () => {
+    const session = await serveSession("human", true);
+    try {
+      const queue = await session.call("survey_review_queue", {});
+      assert.equal(queue.result?.isError, false);
+      assert.match(textOf(queue), READ_ONLY);
+      assert.match(textOf(queue), /"readOnly": true/);
+      const item = await session.call("survey_review_item", { itemName: session.itemName });
+      assert.match(textOf(item), READ_ONLY);
+      assert.match(textOf(item), /"readOnly": true/);
+      const panel = await session.read("ui://survey/review-card/queue");
+      const panelText = (panel.result?.contents as Array<{ text?: string }> | undefined)?.[0]?.text ?? "";
+
+      for (const html of [cardOf(queue), cardOf(item), panelText]) {
+        assert.match(html, /id="read-only-note"/);
+        assert.match(html, READ_ONLY);
+        // Both conflict values stay visible; nothing can decide them.
+        assert.match(html, /Weekdays 8am-6pm/);
+        assert.match(html, /Weekdays 7am-7pm/);
+        const markup = html.replace(/<style>[\s\S]*?<\/style>/, "");
+        assert.doesNotMatch(markup, /<script|<button|<textarea|<form|postMessage|survey_review_decide|survey_review_request_decision/);
+        assert.doesNotMatch(markup, /btn-select|Use this value|id="btn-|id="note"/);
+      }
+    } finally {
+      await session.close();
+    }
+  });
+
+  test("refuses every decision path, including the hosted intent tool, and writes nothing", async () => {
+    const session = await serveSession("human", false);
+    try {
+      for (const args of [
+        { itemName: session.itemName, decision: "accept" },
+        { itemName: session.itemName, decision: "hold", note: "relayed" },
+        { itemName: session.itemName, decision: "reject" },
+        { itemName: session.itemName, decision: "could-not-confirm", reason: "no source" },
+      ]) {
+        const response = await session.call("survey_review_decide", args);
+        assert.equal(response.result?.isError, true, JSON.stringify(args));
+        assert.match(textOf(response), /cannot tell a person from an agent/);
+      }
+      // The hosted card's intent tool is not registered here and is never forwarded.
+      const intent = await session.call("survey_review_request_decision", { binding: "6f1c2a4e-8b3d-4f7a-9c21-0d5e6b7a8c9f", itemName: session.itemName, decision: "accept" });
+      assert.ok(intent.error || intent.result?.isError, JSON.stringify(intent));
+      assert.equal(await session.stored(), session.original);
+    } finally {
+      await session.close();
+    }
+  });
+
+  for (const reviewerKind of ["agent", undefined] as const) {
+    test(`keeps decision controls on ${reviewerKind ?? "an unattested"} session`, async () => {
+      const session = await serveSession(reviewerKind, true);
+      try {
+        const queue = await session.call("survey_review_queue", {});
+        assert.doesNotMatch(textOf(queue), READ_ONLY);
+        assert.doesNotMatch(textOf(queue), /"readOnly"/);
+        const html = cardOf(queue);
+        assert.doesNotMatch(html, /id="read-only-note"/);
+        assert.match(html, /<script>/);
+        assert.match(html, /survey_review_decide/);
+        assert.equal(html.match(/class="btn btn-accept btn-select"/g)?.length, 2);
+        assert.match(html, /id="btn-hold"/);
+        assert.match(html, /id="btn-reject"/);
+        assert.match(html, /id="btn-unconfirmed"/);
+        assert.match(html, /id="note"/);
+      } finally {
+        await session.close();
+      }
+    });
+  }
+});

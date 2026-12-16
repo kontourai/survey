@@ -3,7 +3,7 @@ import { execFile, spawn } from "node:child_process";
 import { once } from "node:events";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { createInterface } from "node:readline";
 import test from "node:test";
 import { promisify } from "node:util";
@@ -72,10 +72,58 @@ test("packed Survey CLI serves modern and legacy MCP from a clean consumer", asy
     const fixture = join(packageRoot, "example-data", "mcp-review-session.json");
     await exerciseInstalledServer(cli, fixture, consumer, "modern");
     await exerciseInstalledServer(cli, fixture, consumer, "legacy");
+    await exerciseInstalledReviewCard(packageRoot, consumer);
   } finally {
     await rm(workspace, { recursive: true, force: true });
   }
 });
+
+/**
+ * The packed `@kontourai/survey/review-card` subpath resolves from a clean
+ * consumer, ships its types, renders and parses, and its whole installed module
+ * graph is relative imports only: no Node built-in, MCP runtime, or other
+ * package, so a browser bundle of it carries none.
+ */
+async function exerciseInstalledReviewCard(packageRoot: string, consumer: string): Promise<void> {
+  const manifest = JSON.parse(await readFile(join(packageRoot, "package.json"), "utf8")) as {
+    exports: Record<string, { types?: string; default?: string } | string>;
+  };
+  const entry = manifest.exports["./review-card"];
+  assert.ok(entry && typeof entry === "object" && entry.default && entry.types);
+  await readFile(join(packageRoot, entry.types), "utf8");
+
+  const script = `
+    import { readFile } from "node:fs/promises";
+    import { renderHostedReviewCard, parseHostedReviewRequest, HOSTED_REVIEW_REQUEST_TOOL } from "@kontourai/survey/review-card";
+    const file = JSON.parse(await readFile("node_modules/@kontourai/survey/example-data/mcp-review-session.json", "utf8"));
+    const item = file.snapshot.items[0];
+    const binding = "6f1c2a4e-8b3d-4f7a-9c21-0d5e6b7a8c9f";
+    const html = renderHostedReviewCard({ item, binding, allowedDecisions: ["accept", "hold"] });
+    const parsed = parseHostedReviewRequest({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: HOSTED_REVIEW_REQUEST_TOOL, arguments: { binding, itemName: item.metadata.name, decision: "hold" } } }, { item, binding, allowedDecisions: ["accept", "hold"] });
+    process.stdout.write(JSON.stringify({ html: html.startsWith("<!doctype html>"), parsed }));
+  `;
+  const run = await execFileAsync(process.execPath, ["--input-type=module", "-e", script], { cwd: consumer });
+  assert.deepEqual(JSON.parse(run.stdout), { html: true, parsed: { decision: "hold", itemName: "public-directory-hours" } });
+
+  const seen = new Set<string>();
+  const pending = [join(packageRoot, entry.default)];
+  while (pending.length > 0) {
+    const file = pending.pop()!;
+    if (seen.has(file)) continue;
+    seen.add(file);
+    const source = await readFile(file, "utf8");
+    assert.doesNotMatch(source, /import\(|\brequire\(/, file);
+    const specifiers = [
+      ...source.matchAll(/^\s*(?:import|export)\s[^;]*?\bfrom\s*["']([^"']+)["']/gm),
+      ...source.matchAll(/^\s*import\s*["']([^"']+)["']/gm),
+    ].map((match) => match[1]!);
+    for (const specifier of specifiers) {
+      assert.ok(specifier.startsWith("./") || specifier.startsWith("../"), `${file} imports ${specifier}`);
+      pending.push(join(dirname(file), specifier));
+    }
+  }
+  assert.ok(seen.size >= 3);
+}
 
 async function exerciseInstalledServer(
   cli: string,
