@@ -673,6 +673,18 @@ field card's Current → Proposed diff stacks vertically instead of side by side
 and the decision row wraps. There is no separate mobile mode to opt into — the
 same markup and CSS handle every width via `@media`/container queries.
 
+## Hosted Review Card
+
+`@kontourai/survey/review-card` renders a compact, self-contained card for one
+unresolved item, for hosts such as an admin chat that want a person to decide in
+place. The card offers at most **Accept proposed value** and **Keep current
+value**. Its buttons post a `survey_review_request_decision` intent and record
+nothing. The host checks the frame, parses the intent with
+`parseHostedReviewRequest`, confirms with the signed-in person outside the card,
+authorizes them, re-checks the current item, and writes the decision through its
+own server-owned session. See [Hosted Review Card](./hosted-review-card.md) for
+the exact contract and the host's security obligations.
+
 ## Theming
 
 The review workbench (both `mountReviewWorkbench` into a plain element and the

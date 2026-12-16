@@ -1,6 +1,6 @@
 /**
  * Survey keeps one hand-written token block that cannot load @kontourai/ui:
- * the MCP review card's inline <style>. This holds its literal values to the
+ * the review cards' inline <style> (MCP and hosted). This holds its literal values to the
  * installed package, so a ui retint (such as 1.18's survey light brand,
  * kontourai/survey#323) fails here instead of drifting silently. Deliberate brand variants are allowlisted, each mapped to
  * the themes.css rule it must still equal.
@@ -38,7 +38,7 @@ interface Variant { readonly rule: keyof typeof reference; readonly token: strin
 
 const copies: ReadonlyArray<{ file: string; variants: Partial<Record<Mode, Record<string, Variant>>> }> = [
   {
-    file: "src/mcp/review-mcp.ts",
+    file: "src/review-card/review-card-html.ts",
     variants: { light: { "--k-brand": { rule: "surveyLight", token: "--k-brand" } } },
   },
 ];

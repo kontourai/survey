@@ -30,6 +30,14 @@ import {
 import type { ReviewItem, ReviewSession, ReviewSessionEvent } from "../review-resource.js";
 import { buildReviewItemPresentation, candidateVerificationNotes, excludedProposalsSentence, excludedProposalsUnreadableSentence } from "../review-workbench/review-presentation.js";
 import {
+  REVIEW_CARD_BASE_CSS,
+  REVIEW_CARD_TOKENS_CSS,
+  candidatePanelHtml,
+  escapeHtml,
+  escapeJsonInHtml,
+  stripUnsafeTextChars,
+} from "../review-card/review-card-html.js";
+import {
   appendReviewSessionEvents,
   readReviewSessionFile,
   storedReviewSessionName,
@@ -107,6 +115,25 @@ function scoreBlindLines(state: ReviewQueueSessionState): string[] {
   return isScoreBlind(state) ? [`${state.sampling?.kind === "random-audit" ? "Random audit sample. " : ""}${SCORE_BLIND_NOTICE}`, ``] : [];
 }
 
+/**
+ * A session the host attested `reviewerKind: "human"` is read-only here. A tool
+ * call cannot tell a person from the agent driving the client, and this server
+ * authenticates nobody, so every surface says so and offers no decision.
+ */
+const READ_ONLY_NOTICE = "Read-only: this session is attested as a human reviewer's, and this MCP server authenticates nobody, so it cannot tell a person from an agent and records no decision here. Decide it in a host that signs the reviewer in.";
+
+function isHumanAttested(snapshot: ReviewQueueSessionState): boolean {
+  return snapshot.reviewerKind === "human";
+}
+
+function readOnlyLines(snapshot: ReviewQueueSessionState): string[] {
+  return isHumanAttested(snapshot) ? [READ_ONLY_NOTICE, ``] : [];
+}
+
+function readOnlyData(snapshot: ReviewQueueSessionState): { readonly readOnly?: true } {
+  return isHumanAttested(snapshot) ? { readOnly: true } : {};
+}
+
 // ---- Queue helpers -------------------------------------------------------
 
 function queueSummaryText(snapshot: ReviewQueueSessionState, events: readonly ReviewSessionEvent[], attestation: ReviewQueueExtractionAttestation): string {
@@ -125,6 +152,7 @@ function queueSummaryText(snapshot: ReviewQueueSessionState, events: readonly Re
   });
 
   return [
+    ...readOnlyLines(snapshot),
     ...attestationLines(attestation),
     ...scoreBlindLines(current),
     `Review queue: ${resolved}/${total} resolved`,
@@ -157,6 +185,7 @@ function itemDetailText(item: ReviewItem, snapshot: ReviewQueueSessionState, eve
   const confidenceLine = (c: number | undefined): string[] => blind ? [] : [`  confidence: ${confStr(c)}`];
 
   const lines: string[] = [
+    ...readOnlyLines(snapshot),
     ...attestationLines(attestation),
     ...scoreBlindLines(current),
     `Item: ${item.metadata.name}`,
@@ -222,20 +251,17 @@ function extractionImportLines(item: ReviewItem): string[] {
 
 // ---- UI card -------------------------------------------------------------
 
-function escapeJsonInHtml(value: unknown): string {
-  return JSON.stringify(value)
-    .replace(/&/g, "\\u0026")
-    .replace(/</g, "\\u003c")
-    .replace(/>/g, "\\u003e");
-}
-
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
+/** Rules only the MCP card needs; tokens and shared components come from review-card-html. */
+const MCP_CARD_EXTRA_CSS = `.note-label{font-size:11px;color:var(--k-text-muted);margin-bottom:4px}
+.note-input{width:100%;background:var(--k-panel-raised);border:1px solid var(--k-line-strong);border-radius:var(--k-radius-sm);color:var(--k-text);font:inherit;font-size:12px;padding:7px 10px;resize:vertical;min-height:52px}
+.note-input:focus{outline:2px solid var(--k-brand);outline-offset:1px;border-color:transparent}
+.btn-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr));gap:8px;margin-top:10px}
+.btn-reject:hover,.btn-reject.active{background:color-mix(in srgb,var(--k-negative) 16%,transparent);border-color:var(--k-negative);color:var(--k-negative)}
+.btn-unconfirmed:hover,.btn-unconfirmed.active{background:color-mix(in srgb,var(--k-caution) 16%,transparent);border-color:var(--k-caution);color:var(--k-caution)}
+.btn-select{width:100%;margin-top:8px}
+.choice{font-family:var(--k-font-mono);font-size:10px;font-weight:600;margin-top:8px;text-transform:uppercase;letter-spacing:.06em}
+.choice.chosen{color:var(--k-positive)}
+.choice.not-chosen{color:var(--k-text-faint)}`;
 
 function buildReviewCardHtml(
   item: ReviewItem,
@@ -247,6 +273,9 @@ function buildReviewCardHtml(
   const summary = reviewSessionSummary(current);
   const total = current.items.length;
   const resolved = total - summary.unresolved;
+  // A human-attested session is read-only here: the card renders no decision
+  // control and no script that could post one.
+  const readOnly = isHumanAttested(snapshot);
 
   const currentCandidate = item.spec.candidates.find((c) => c.role === "current");
   const proposedCandidates = item.spec.candidates.filter((c) => c.role === "proposed");
@@ -266,28 +295,31 @@ function buildReviewCardHtml(
   const blind = isScoreBlind(current);
   const confHtml = (c: number | undefined): string => blind ? "" : `<div class="conf">confidence ${confStr(c)}</div>`;
 
-  const currentValue = valueStr(currentCandidate?.value ?? "—");
-  const currentConf = confHtml(currentCandidate?.extraction?.confidence ?? currentCandidate?.confidence);
-  const currentSource = currentCandidate?.source?.sourceRef ?? "—";
-  const currentExcerpt = currentCandidate?.locator?.excerpt ?? "";
+  const currentCard = candidatePanelHtml({
+    label: "Current",
+    valueText: valueStr(currentCandidate?.value ?? "—"),
+    afterValueHtml: confHtml(currentCandidate?.extraction?.confidence ?? currentCandidate?.confidence),
+    sourceText: currentCandidate?.source?.sourceRef ?? "—",
+    excerpt: currentCandidate?.locator?.excerpt,
+  });
   const proposedCard = (candidate: ReviewItem["spec"]["candidates"][number] | undefined, label: string): string => {
-    const value = valueStr(candidate?.value ?? "—");
-    const excerpt = candidate?.locator?.excerpt ?? "";
     const choice = conflict && candidate
       ? chosenId !== undefined
         ? `<div class="choice ${candidate.id === chosenId ? "chosen" : "not-chosen"}" data-candidate-id="${escapeHtml(candidate.id)}">${candidate.id === chosenId ? "Chosen" : "Not chosen"}</div>`
-        : decision === undefined
+        : decision === undefined && !readOnly
           ? `<button class="btn btn-accept btn-select" data-candidate-id="${escapeHtml(candidate.id)}">Use this value</button>`
           : ""
       : "";
-    return `<div class="card is-proposed"${conflict && candidate ? ` data-candidate-id="${escapeHtml(candidate.id)}"` : ""}>
-    <div class="card-label">${escapeHtml(label)}</div>
-    <div class="value">${value.includes("\n") ? `<pre>${escapeHtml(value)}</pre>` : escapeHtml(value)}</div>
-    ${confHtml(candidate?.extraction?.confidence ?? candidate?.confidence)}
-    <div class="source-ref">${escapeHtml(candidate?.source?.sourceRef ?? "—")}</div>
-    ${excerpt ? `<div class="excerpt">${escapeHtml(excerpt)}</div>` : ""}
-    ${choice}
-  </div>`;
+    return candidatePanelHtml({
+      label,
+      valueText: valueStr(candidate?.value ?? "—"),
+      afterValueHtml: confHtml(candidate?.extraction?.confidence ?? candidate?.confidence),
+      sourceText: candidate?.source?.sourceRef ?? "—",
+      excerpt: candidate?.locator?.excerpt,
+      proposed: true,
+      attributesHtml: conflict && candidate ? ` data-candidate-id="${escapeHtml(candidate.id)}"` : "",
+      footerHtml: choice,
+    });
   };
   const proposedCards = conflict
     ? proposedCandidates.map((candidate, index) => proposedCard(candidate, `Proposed ${index + 1} of ${proposedCandidates.length}`)).join("\n  ")
@@ -303,123 +335,9 @@ function buildReviewCardHtml(
     ? `<span class="badge badge-${decision === "accept-proposed" || decision === "select-proposed" ? "accept" : decision === "reject-proposed" ? "reject" : "hold"}">${escapeHtml(decision === "select-proposed" ? `Chose 1 of ${proposedCandidates.length} values` : workbenchDecisionDefinitions[decision].label)}</span>`
     : `<span class="badge badge-pending">${escapeHtml(status)}</span>`;
 
-  return `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Review: ${escapeHtml(item.spec.target)}</title>
-<style>
-:root {
-  color-scheme: dark;
-  --k-bg: #0a0e13;
-  --k-panel: #111824;
-  --k-panel-raised: #16202d;
-  --k-line: rgba(150,180,210,0.12);
-  --k-line-strong: rgba(150,180,210,0.22);
-  --k-text: #eef3f8;
-  --k-text-muted: #aebccb;
-  --k-text-faint: #75889d;
-  --k-brand: #5ce0c6;
-  --k-positive: #34d399;
-  --k-caution: #f3b14b;
-  --k-negative: #ff6f6f;
-  --k-active: #7aa2ff;
-  --k-radius-sm: 9px;
-  --k-radius-md: 14px;
-  --k-font-ui: "Hanken Grotesk",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
-  --k-font-mono: "IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
-}
-@media (prefers-color-scheme: light) {
-  :root {
-    color-scheme: light;
-    --k-bg: #f5f4ef;
-    --k-panel: #ffffff;
-    --k-panel-raised: #fbfaf7;
-    --k-line: rgba(36,40,46,0.12);
-    --k-line-strong: rgba(36,40,46,0.20);
-    --k-text: #202124;
-    --k-text-muted: #5b626b;
-    --k-text-faint: #6a707b;
-    /* The dark brand (#5ce0c6) reads at ~1.6:1 on the light canvas; the eyebrow
-       and source link use --k-brand as text, so light mode takes @kontourai/ui's
-       survey light brand, retinted in 1.18 to clear 4.5:1. */
-    --k-brand: #107e6d;
-    --k-positive: #168257;
-    --k-caution: #8a5a00;
-    --k-negative: #c83b3b;
-    --k-active: #3f6fd6;
-  }
-}
-*,*::before,*::after{box-sizing:border-box}
-body{margin:0;font-family:var(--k-font-ui);font-size:13px;background:var(--k-bg);color:var(--k-text);padding:14px}
-h1{font-size:15px;font-weight:700;margin:0 0 4px}
-.eyebrow{font-family:var(--k-font-mono);font-size:10px;color:var(--k-brand);text-transform:uppercase;letter-spacing:.06em;margin:0 0 6px}
-.meta{font-size:11px;color:var(--k-text-muted);margin:0 0 12px;display:flex;gap:10px;flex-wrap:wrap}
-.progress{font-family:var(--k-font-mono);font-size:10px;color:var(--k-text-faint)}
-.card-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
-.card{background:var(--k-panel);border:1px solid var(--k-line);border-radius:var(--k-radius-sm);padding:10px}
-.card-label{font-family:var(--k-font-mono);font-size:10px;color:var(--k-text-faint);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
-.card.is-proposed .card-label{color:var(--k-active)}
-.value{font-size:14px;font-weight:700;margin:0 0 6px;word-break:break-word}
-.value pre{font-family:var(--k-font-mono);font-size:11px;margin:0;white-space:pre-wrap;word-break:break-word}
-.conf{font-size:11px;color:var(--k-text-muted)}
-.source-ref{font-size:10px;color:var(--k-brand);word-break:break-all;margin-top:4px}
-.excerpt{font-size:11px;color:var(--k-text-faint);font-style:italic;margin-top:3px}
-.divider{height:1px;background:var(--k-line);margin:12px 0}
-.badge{display:inline-block;font-family:var(--k-font-mono);font-size:10px;padding:2px 7px;border-radius:4px;font-weight:600;letter-spacing:.04em}
-.badge-pending{background:color-mix(in srgb,var(--k-active) 14%,transparent);color:var(--k-active)}
-.badge-accept{background:color-mix(in srgb,var(--k-positive) 14%,transparent);color:var(--k-positive)}
-.badge-hold{background:color-mix(in srgb,var(--k-caution) 14%,transparent);color:var(--k-caution)}
-.badge-reject{background:color-mix(in srgb,var(--k-negative) 14%,transparent);color:var(--k-negative)}
-.note-label{font-size:11px;color:var(--k-text-muted);margin-bottom:4px}
-.note-input{width:100%;background:var(--k-panel-raised);border:1px solid var(--k-line-strong);border-radius:var(--k-radius-sm);color:var(--k-text);font:inherit;font-size:12px;padding:7px 10px;resize:vertical;min-height:52px}
-.note-input:focus{outline:2px solid var(--k-brand);outline-offset:1px;border-color:transparent}
-.btn-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
-.btn{padding:9px 4px;border:1px solid var(--k-line-strong);border-radius:var(--k-radius-sm);background:var(--k-panel-raised);color:var(--k-text-muted);font:inherit;font-size:12px;font-weight:600;cursor:pointer;transition:background .12s,color .12s,border-color .12s}
-.btn:hover{background:var(--k-panel);border-color:var(--k-brand);color:var(--k-text)}
-.btn-accept:hover,.btn-accept.active{background:color-mix(in srgb,var(--k-positive) 16%,transparent);border-color:var(--k-positive);color:var(--k-positive)}
-.btn-hold:hover,.btn-hold.active{background:color-mix(in srgb,var(--k-caution) 16%,transparent);border-color:var(--k-caution);color:var(--k-caution)}
-.btn-reject:hover,.btn-reject.active{background:color-mix(in srgb,var(--k-negative) 16%,transparent);border-color:var(--k-negative);color:var(--k-negative)}
-.btn-unconfirmed:hover,.btn-unconfirmed.active{background:color-mix(in srgb,var(--k-caution) 16%,transparent);border-color:var(--k-caution);color:var(--k-caution)}
-.feedback{font-size:11px;color:var(--k-text-faint);margin-top:8px;min-height:16px}
-.btn-select{width:100%;margin-top:8px}
-.choice{font-family:var(--k-font-mono);font-size:10px;font-weight:600;margin-top:8px;text-transform:uppercase;letter-spacing:.06em}
-.choice.chosen{color:var(--k-positive)}
-.choice.not-chosen{color:var(--k-text-faint)}
-.notice{font-size:11px;color:var(--k-caution);background:color-mix(in srgb,var(--k-caution) 12%,transparent);border-radius:var(--k-radius-sm);padding:7px 10px;margin:0 0 12px}
-</style>
-</head>
-<body>
-${attestation.state === "unverified" ? `<p class="notice" id="unverified-queue-note">${escapeHtml(attestation.message)}</p>` : ""}
-${blind ? `<p class="notice" id="score-blind-note">${escapeHtml(scoreBlindLines(current)[0]!)}</p>` : ""}
-<p class="eyebrow">Survey Review</p>
-<h1>${escapeHtml(item.spec.target)}</h1>
-<div class="meta">
-  <span>${escapeHtml(item.metadata.name)}</span>
-  ${decisionBadge}
-  ${conflict ? `<span class="badge badge-hold" id="conflict-badge">Conflict: ${proposedCandidates.length} values</span>` : ""}
-  <span class="progress">${resolved}/${total} resolved</span>
-</div>
-
-<div class="card-grid">
-  <div class="card">
-    <div class="card-label">Current</div>
-    <div class="value">${currentValue.includes("\n") ? `<pre>${escapeHtml(currentValue)}</pre>` : escapeHtml(currentValue)}</div>
-    ${currentConf}
-    <div class="source-ref">${escapeHtml(currentSource)}</div>
-    ${currentExcerpt ? `<div class="excerpt">${escapeHtml(currentExcerpt)}</div>` : ""}
-  </div>
-  ${proposedCards}
-</div>
-${excludedNote ? `<p class="feedback" id="excluded-note">${escapeHtml(excludedNote)}</p>` : ""}
-${unreadableNote ? `<p class="feedback" id="excluded-unreadable-note">${escapeHtml(unreadableNote)}</p>` : ""}
-${verificationNotes.map((entry) => `<p class="feedback verification-note" data-candidate-id="${escapeHtml(entry.candidateId)}">${escapeHtml(entry.sentence)}</p>`).join("\n")}
-${conflict ? `<p class="feedback" id="conflict-note">${escapeHtml(chosenId !== undefined
-    ? `${proposedCandidates.length} different values were proposed. One was chosen; ${proposedCandidates.length === 2 ? "the other was" : "the others were"} seen and not chosen.`
-    : `${proposedCandidates.length} different values were proposed. Use the value the source supports, reject them all, or use Could not confirm with a reason.`)}</p>` : ""}
-
-<div class="divider"></div>
+  const decisionControls = readOnly
+    ? ""
+    : `<div class="divider"></div>
 
 <div class="note-label">Reviewer note (required for Could not confirm)</div>
 <textarea class="note-input" id="note" placeholder="Add a rationale for this decision...">${escapeHtml(current.notesByItemName[item.metadata.name] ?? "")}</textarea>
@@ -482,7 +400,47 @@ ${conflict ? `<p class="feedback" id="conflict-note">${escapeHtml(chosenId !== u
     }
   });
 }());
-</script>
+</script>`;
+
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Review: ${escapeHtml(item.spec.target)}</title>
+<style>
+${REVIEW_CARD_TOKENS_CSS}
+${REVIEW_CARD_BASE_CSS}
+${MCP_CARD_EXTRA_CSS}
+</style>
+</head>
+<body>
+${readOnly ? `<p class="notice" id="read-only-note" role="note">${escapeHtml(READ_ONLY_NOTICE)}</p>` : ""}
+${attestation.state === "unverified" ? `<p class="notice" id="unverified-queue-note">${escapeHtml(attestation.message)}</p>` : ""}
+${blind ? `<p class="notice" id="score-blind-note">${escapeHtml(scoreBlindLines(current)[0]!)}</p>` : ""}
+<p class="eyebrow">Survey Review</p>
+<h1>${escapeHtml(item.spec.target)}</h1>
+<div class="meta">
+  <span>${escapeHtml(item.metadata.name)}</span>
+  ${decisionBadge}
+  ${conflict ? `<span class="badge badge-hold" id="conflict-badge">Conflict: ${proposedCandidates.length} values</span>` : ""}
+  <span class="progress">${resolved}/${total} resolved</span>
+</div>
+
+<div class="card-grid">
+  ${currentCard}
+  ${proposedCards}
+</div>
+${excludedNote ? `<p class="feedback" id="excluded-note">${escapeHtml(excludedNote)}</p>` : ""}
+${unreadableNote ? `<p class="feedback" id="excluded-unreadable-note">${escapeHtml(unreadableNote)}</p>` : ""}
+${verificationNotes.map((entry) => `<p class="feedback verification-note" data-candidate-id="${escapeHtml(entry.candidateId)}">${escapeHtml(entry.sentence)}</p>`).join("\n")}
+${conflict ? `<p class="feedback" id="conflict-note">${escapeHtml(chosenId !== undefined
+    ? `${proposedCandidates.length} different values were proposed. One was chosen; ${proposedCandidates.length === 2 ? "the other was" : "the others were"} seen and not chosen.`
+    : readOnly
+      ? `${proposedCandidates.length} different values were proposed.`
+      : `${proposedCandidates.length} different values were proposed. Use the value the source supports, reject them all, or use Could not confirm with a reason.`)}</p>` : ""}
+
+${decisionControls}
 </body>
 </html>`;
 }
@@ -496,6 +454,7 @@ async function toolQueue(options: ReviewMcpOptions): Promise<ContentItem[]> {
   const text = queueSummaryText(snapshot, events, attestation);
   const queueData = {
     queueAttestation: attestation.state,
+    ...readOnlyData(snapshot),
     ...sessionConditions(snapshot),
     items: snapshot.items.map((item) => {
       const current = currentSessionState(snapshot, events);
@@ -543,6 +502,7 @@ async function toolItem(itemName: string, options: ReviewMcpOptions): Promise<Co
   const blind = isScoreBlind(current);
   const itemData = {
     queueAttestation: attestation.state,
+    ...readOnlyData(snapshot),
     ...sessionConditions(snapshot),
     name: item.metadata.name,
     target: item.spec.target,
@@ -993,11 +953,8 @@ async function runReviewTool(
   }
 }
 
-const UNSAFE_TEXT_CHARS_RE =
-  /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u0080-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u206f]/g;
-
 function sanitizeProtocolText(text: string): string {
-  return text.replace(UNSAFE_TEXT_CHARS_RE, "");
+  return stripUnsafeTextChars(text);
 }
 
 function sanitizeContentItem(item: ContentItem): ContentItem {

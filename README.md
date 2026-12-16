@@ -280,6 +280,7 @@ Survey feeds Surface; Surface-shaped evidence feeds Flow gates; Flow's adversari
 | [Review Workbench Prototype](docs/review-workbench-prototype.md) | running the example-backed standalone demo locally |
 | [Review Console](docs/review-console.md) | standalone local dashboard: browser + MCP agent share the session file |
 | [Review MCP](docs/review-mcp.md) | MCP server for agent-driven review-queue decisions |
+| [Hosted Review Card](docs/hosted-review-card.md) | `@kontourai/survey/review-card`: a browser-safe card a signed-in host embeds to request one decision, and the host's security obligations |
 | [Releasing](docs/RELEASING.md) | release prep and publish flow |
 
 ## Product boundary
