@@ -1,5 +1,12 @@
 # Changelog
 
+## [9.2.0](https://github.com/kontourai/survey/compare/v9.1.0...v9.2.0) (2026-12-17)
+
+
+### Features
+
+* let signed-in hosts confirm Survey review card requests ([#387](https://github.com/kontourai/survey/issues/387)) ([753e90e](https://github.com/kontourai/survey/commit/753e90e6a8501a8e2d0bbcd508f9552f2036dbb4))
+
 ## [9.1.0](https://github.com/kontourai/survey/compare/v9.0.0...v9.1.0) (2026-12-14)
 
 
