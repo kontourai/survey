@@ -20,10 +20,10 @@ importers:
     devDependencies:
       '@kontourai/flow-agents':
         specifier: 11.0.0
-        version: 11.0.0(@ai-sdk/provider@4.0.4)(@kontourai/bearing@0.2.0(playwright@1.65.0))(playwright@1.65.0)(typescript@7.0.2)(zod@4.6.7)
+        version: 11.0.0(@ai-sdk/provider@4.0.4)(@kontourai/bearing@0.2.0(playwright@1.66.0))(playwright@1.66.0)(typescript@7.0.2)(zod@4.6.7)
       '@kontourai/traverse':
         specifier: ^5.0.3
-        version: 5.0.3(@anthropic-ai/sdk@1.8.0(zod@4.6.7))(@kontourai/relay@0.8.0(@ai-sdk/provider@4.0.4)(@anthropic-ai/sdk@1.8.0(zod@4.6.7)))(playwright@1.65.0)(typescript@7.0.2)
+        version: 5.0.3(@anthropic-ai/sdk@1.8.0(zod@4.6.7))(@kontourai/relay@0.8.0(@ai-sdk/provider@4.0.4)(@anthropic-ai/sdk@1.8.0(zod@4.6.7)))(playwright@1.66.0)(typescript@7.0.2)
       '@kontourai/ui':
         specifier: ^1.20.0
         version: 1.20.1(react@19.2.7)
@@ -32,10 +32,10 @@ importers:
         version: 1.12.2(@kontourai/survey@8.4.0(typescript@7.0.2))(zod@4.6.7)
       '@playwright/test':
         specifier: ^1.62.0
-        version: 1.65.0
+        version: 1.66.0
       '@types/node':
         specifier: ^26.1.2
-        version: 26.6.6
+        version: 26.6.12
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
@@ -429,8 +429,8 @@ packages:
     resolution: {integrity: sha512-lMkyes8iHrG+mk6WH7X70MdCLI2RS0FwNBY1PyQ8UemaijE2m5mv5A0Niy3HtbYTFrgkUEQjFMXmSAk2hQDuPQ==}
     engines: {node: '>=8.0.0'}
 
-  '@playwright/test@1.65.0':
-    resolution: {integrity: sha512-iGURLGuKDLakSEl7Pgfv8h7f+XLT+V861Wfhz0zlEl5nyFuKUopdkFBPKqTllTUp06aOwPuH8iuUEb3yp3MpbQ==}
+  '@playwright/test@1.66.0':
+    resolution: {integrity: sha512-P+EWb/ZNUIcVi5ohPAEZaNk1udV7Q+aW+AuQ4P2QKKOrU90AGjBL4TV0zZKNTON7KkEX6i7OQJisgwIqfozbAw==}
     engines: {node: '>=20'}
     hasBin: true
 
@@ -457,8 +457,8 @@ packages:
   '@stablelib/base64@1.0.1':
     resolution: {integrity: sha512-1bnPQqSxSuc3Ii6MhBysoWCg58j97aUjuCSZrGSmDxNqtytIi0k8utUenAwTZN4V5mXXYGsVUI9zeBqy+jBOSQ==}
 
-  '@types/node@26.6.6':
-    resolution: {integrity: sha512-MzQj+8Kx3XI40OmUAE6Qoh58ZMNstNNMwn2nfd3qWsfe7nDNSqJNzes4njhz6AHwrSHOffSLwXU6yb474Q4aog==}
+  '@types/node@26.6.12':
+    resolution: {integrity: sha512-h66s0eBOU3ft10iH445vz5xkINr7pxStqYUwrKDsTPlSFX8cpr95NvPL7//EXRZSWHAS5lhQMp+sRWO5a3teXg==}
 
   '@typescript/typescript-aix-ppc64@7.0.2':
     resolution: {integrity: sha512-MTKKkWB7p/0E9xi1d1tHtZ5PiLkGEMIq88pK2CubZjOsLtYTLqhgIgi6zepFa+9GHZ6h05NMCkQxGKiPXMxXtQ==}
@@ -838,6 +838,7 @@ packages:
   glob@13.0.6:
     resolution: {integrity: sha512-Wjlyrolmm8uDpm/ogGyXZXb1Z+Ca2B8NbJwqBVg0axK9GbBeoS7yGV6vjXnYdGm6X53iehEuxxbyiKp8QmN4Vw==}
     engines: {node: 18 || 20 || >=22}
+    deprecated: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
   gopd@1.2.0:
     resolution: {integrity: sha512-ZUKRh6/kUFoAiTAtTYPZJ3hw9wNxx+BIBOijnlG9PnrJsCcSjs1wyyD6vJpaYtgnzDrKYRSqf3OO6Rfa93xsRg==}
@@ -1062,13 +1063,13 @@ packages:
     resolution: {integrity: sha512-wQ0b/W4Fr01qtpHlqSqspcj3EhBvimsdh0KlHhH8HRZnMsEa0ea2fTULOXOS9ccQr3om+GcGRk4e+isrZWV8qQ==}
     engines: {node: '>=16.20.0'}
 
-  playwright-core@1.65.0:
-    resolution: {integrity: sha512-vNSKgH6YqtN7cdT/L334zo0a+YwkrpicyrHJlWWPIm/Q+Nn2SWInil01oT0mbu96U4GgoRtCYQD9CzJQgju+lA==}
+  playwright-core@1.66.0:
+    resolution: {integrity: sha512-VjAtmvoI0E5oNYeas7l4sVNybr2Q0fW67YLQGdXQgYvG4YV2DivtSDRaKnVuJuRYhqE6lBs/Mbq7B0FELupSjA==}
     engines: {node: '>=20'}
     hasBin: true
 
-  playwright@1.65.0:
-    resolution: {integrity: sha512-F3AMWcR44qMBt4kq+6Kb6mX7bjGXshktKFOPULd7reED6ZJWevjbNRqysP7q+AATE9kdPEZBibex1BYsvpVoeA==}
+  playwright@1.66.0:
+    resolution: {integrity: sha512-GG19jftmeefQi14e+ovv4xQP+ZSZubqV7ZMcszvP27vE9Ke2SX/RlwmToHvq+IWCTZnidHuEWgdG3j8tqgwTfg==}
     engines: {node: '>=20'}
     hasBin: true
 
@@ -1355,9 +1356,9 @@ snapshots:
     dependencies:
       hono: 4.13.13
 
-  '@kontourai/bearing@0.2.0(playwright@1.65.0)':
+  '@kontourai/bearing@0.2.0(playwright@1.66.0)':
     dependencies:
-      '@kontourai/forage': 0.4.1(playwright@1.65.0)
+      '@kontourai/forage': 0.4.1(playwright@1.66.0)
       acorn: 8.19.0
       csv-parse: 7.0.3
       jsonc-parser: 3.3.1
@@ -1368,19 +1369,19 @@ snapshots:
 
   '@kontourai/conduit@0.8.0': {}
 
-  '@kontourai/datum@0.8.1(playwright@1.65.0)':
+  '@kontourai/datum@0.8.1(playwright@1.66.0)':
     dependencies:
-      '@kontourai/bearing': 0.2.0(playwright@1.65.0)
+      '@kontourai/bearing': 0.2.0(playwright@1.66.0)
     transitivePeerDependencies:
       - playwright
 
-  '@kontourai/dispatch@0.8.1(@ai-sdk/provider@4.0.4)(@anthropic-ai/sdk@1.8.0(zod@4.6.7))(@kontourai/bearing@0.2.0(playwright@1.65.0))(@kontourai/datum@0.8.1(playwright@1.65.0))':
+  '@kontourai/dispatch@0.8.1(@ai-sdk/provider@4.0.4)(@anthropic-ai/sdk@1.8.0(zod@4.6.7))(@kontourai/bearing@0.2.0(playwright@1.66.0))(@kontourai/datum@0.8.1(playwright@1.66.0))':
     dependencies:
       '@kontourai/relay': 0.7.1(@ai-sdk/provider@4.0.4)(@anthropic-ai/sdk@1.8.0(zod@4.6.7))
     optionalDependencies:
       '@ai-sdk/provider': 4.0.4
-      '@kontourai/bearing': 0.2.0(playwright@1.65.0)
-      '@kontourai/datum': 0.8.1(playwright@1.65.0)
+      '@kontourai/bearing': 0.2.0(playwright@1.66.0)
+      '@kontourai/datum': 0.8.1(playwright@1.66.0)
     transitivePeerDependencies:
       - '@anthropic-ai/sdk'
 
@@ -1390,11 +1391,11 @@ snapshots:
       commander: 15.1.0
       zod: 4.6.7
 
-  '@kontourai/flow-agents@11.0.0(@ai-sdk/provider@4.0.4)(@kontourai/bearing@0.2.0(playwright@1.65.0))(playwright@1.65.0)(typescript@7.0.2)(zod@4.6.7)':
+  '@kontourai/flow-agents@11.0.0(@ai-sdk/provider@4.0.4)(@kontourai/bearing@0.2.0(playwright@1.66.0))(playwright@1.66.0)(typescript@7.0.2)(zod@4.6.7)':
     dependencies:
       '@kontourai/conduit': 0.8.0
-      '@kontourai/datum': 0.8.1(playwright@1.65.0)
-      '@kontourai/dispatch': 0.8.1(@ai-sdk/provider@4.0.4)(@anthropic-ai/sdk@1.8.0(zod@4.6.7))(@kontourai/bearing@0.2.0(playwright@1.65.0))(@kontourai/datum@0.8.1(playwright@1.65.0))
+      '@kontourai/datum': 0.8.1(playwright@1.66.0)
+      '@kontourai/dispatch': 0.8.1(@ai-sdk/provider@4.0.4)(@anthropic-ai/sdk@1.8.0(zod@4.6.7))(@kontourai/bearing@0.2.0(playwright@1.66.0))(@kontourai/datum@0.8.1(playwright@1.66.0))
       '@kontourai/ferry': 0.8.0
       '@kontourai/flow': 6.0.0
       '@kontourai/relay': 0.8.0(@ai-sdk/provider@4.0.4)(@anthropic-ai/sdk@1.8.0(zod@4.6.7))
@@ -1402,7 +1403,7 @@ snapshots:
       '@kontourai/surface-knowledge': '@kontourai/surface@6.3.0'
       '@kontourai/survey': 9.0.0(typescript@7.0.2)
       '@kontourai/thread': 0.7.0
-      '@kontourai/traverse': 5.0.3(@anthropic-ai/sdk@1.8.0(zod@4.6.7))(@kontourai/relay@0.8.0(@ai-sdk/provider@4.0.4)(@anthropic-ai/sdk@1.8.0(zod@4.6.7)))(playwright@1.65.0)(typescript@7.0.2)
+      '@kontourai/traverse': 5.0.3(@anthropic-ai/sdk@1.8.0(zod@4.6.7))(@kontourai/relay@0.8.0(@ai-sdk/provider@4.0.4)(@anthropic-ai/sdk@1.8.0(zod@4.6.7)))(playwright@1.66.0)(typescript@7.0.2)
       esbuild: 0.28.2
     optionalDependencies:
       '@anthropic-ai/sdk': 1.8.0(zod@4.6.7)
@@ -1429,13 +1430,13 @@ snapshots:
       - kerberos
       - supports-color
 
-  '@kontourai/forage@0.4.1(playwright@1.65.0)':
+  '@kontourai/forage@0.4.1(playwright@1.66.0)':
     optionalDependencies:
-      playwright: 1.65.0
+      playwright: 1.66.0
 
-  '@kontourai/forage@1.0.2(playwright@1.65.0)':
+  '@kontourai/forage@1.0.2(playwright@1.66.0)':
     optionalDependencies:
-      playwright: 1.65.0
+      playwright: 1.66.0
 
   '@kontourai/plumb@0.2.0': {}
 
@@ -1496,9 +1497,9 @@ snapshots:
     dependencies:
       zod: 4.6.7
 
-  '@kontourai/traverse@5.0.3(@anthropic-ai/sdk@1.8.0(zod@4.6.7))(@kontourai/relay@0.8.0(@ai-sdk/provider@4.0.4)(@anthropic-ai/sdk@1.8.0(zod@4.6.7)))(playwright@1.65.0)(typescript@7.0.2)':
+  '@kontourai/traverse@5.0.3(@anthropic-ai/sdk@1.8.0(zod@4.6.7))(@kontourai/relay@0.8.0(@ai-sdk/provider@4.0.4)(@anthropic-ai/sdk@1.8.0(zod@4.6.7)))(playwright@1.66.0)(typescript@7.0.2)':
     dependencies:
-      '@kontourai/forage': 1.0.2(playwright@1.65.0)
+      '@kontourai/forage': 1.0.2(playwright@1.66.0)
       linkedom: 0.18.13
       turndown: 7.2.4
     optionalDependencies:
@@ -1598,9 +1599,9 @@ snapshots:
   '@opentelemetry/api@1.10.0':
     optional: true
 
-  '@playwright/test@1.65.0':
+  '@playwright/test@1.66.0':
     dependencies:
-      playwright: 1.65.0
+      playwright: 1.66.0
 
   '@sigstore/bundle@5.0.0':
     dependencies:
@@ -1636,7 +1637,7 @@ snapshots:
   '@stablelib/base64@1.0.1':
     optional: true
 
-  '@types/node@26.6.6':
+  '@types/node@26.6.12':
     dependencies:
       undici-types: 8.9.0
 
@@ -2253,11 +2254,11 @@ snapshots:
 
   pkce-challenge@5.0.1: {}
 
-  playwright-core@1.65.0: {}
+  playwright-core@1.66.0: {}
 
-  playwright@1.65.0:
+  playwright@1.66.0:
     dependencies:
-      playwright-core: 1.65.0
+      playwright-core: 1.66.0
 
   proc-log@7.0.0:
     optional: true
