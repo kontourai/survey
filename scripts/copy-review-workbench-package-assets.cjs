@@ -24,7 +24,7 @@ const ELEMENT_DARK_TOKENS = [
   "--k-text", "--k-text-muted", "--k-text-faint",
   "--k-line", "--k-line-strong",
   "--k-brand", "--k-brand-contrast",
-  "--k-active", "--k-positive", "--k-caution", "--k-negative", "--k-neutral",
+  "--k-active", "--k-positive", "--k-caution", "--k-negative", "--k-neutral", "--k-status-contrast",
   "--k-positive-soft", "--k-caution-soft", "--k-negative-soft", "--k-active-soft",
   "--k-radius-md", "--k-radius-sm", "--k-shadow",
   "--k-font-ui", "--k-font-mono", "--k-font-display",
@@ -34,7 +34,7 @@ const ELEMENT_LIGHT_TOKENS = [
   "--k-line", "--k-line-strong", "--k-shadow",
   "--k-text", "--k-text-muted", "--k-text-faint",
   "--k-brand", "--k-brand-contrast",
-  "--k-positive", "--k-caution", "--k-negative", "--k-neutral", "--k-active",
+  "--k-positive", "--k-caution", "--k-negative", "--k-neutral", "--k-active", "--k-status-contrast",
   "--k-positive-soft", "--k-caution-soft", "--k-negative-soft", "--k-active-soft",
 ];
 

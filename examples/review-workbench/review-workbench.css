@@ -234,7 +234,11 @@ h1, h2, h3, p {
 
 /* progress + apply */
 
+/* A host that loads @kontourai/ui has its own .progress: an 8px bordered bar. */
 .progress {
+  height: auto;
+  border: 0;
+  background: none;
   display: flex;
   align-items: center;
   gap: 14px;
@@ -385,7 +389,9 @@ h1, h2, h3, p {
   background: currentColor;
 }
 
-.chip.review { color: var(--k-brand); background: var(--k-brand-wash); }
+/* A host may set any brand, so the brand marks the dot and tint, never the text. */
+.chip.review { color: var(--k-text); background: var(--k-brand-wash); }
+.chip.review::before, .chip.state-lifecycle.pending::before { background: var(--k-brand); }
 .chip.accepted { color: var(--k-positive); background: var(--k-positive-wash); }
 .chip.kept { color: var(--k-muted); background: var(--k-sunken); }
 .chip.rejected { color: var(--k-negative); background: var(--k-negative-wash); }
@@ -410,7 +416,7 @@ h1, h2, h3, p {
 .chip.state-content.unsupported { color: var(--k-negative); background: var(--k-negative-wash); }
 .chip.state-content.none,
 .chip.state-lifecycle.superseded { color: var(--k-muted); background: var(--k-sunken); }
-.chip.state-lifecycle.pending { color: var(--k-brand); background: var(--k-brand-wash); }
+.chip.state-lifecycle.pending { color: var(--k-text); background: var(--k-brand-wash); }
 .chip.state-lifecycle.accepted { color: var(--k-positive); background: var(--k-positive-wash); }
 .chip.state-lifecycle.rejected { color: var(--k-negative); background: var(--k-negative-wash); }
 .chip.state-lifecycle.could_not_confirm { color: var(--k-caution); background: var(--k-caution-wash); }
@@ -785,13 +791,13 @@ h1, h2, h3, p {
 .btn.use {
   background: var(--k-positive);
   border-color: var(--k-positive);
-  color: #ffffff;
+  color: var(--k-status-contrast);
 }
 
 .btn.use:hover {
   background: var(--k-positive);
   border-color: var(--k-positive);
-  color: #ffffff;
+  color: var(--k-status-contrast);
   filter: brightness(1.07);
 }
 

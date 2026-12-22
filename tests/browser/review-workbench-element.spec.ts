@@ -11,6 +11,7 @@
 
 import { expect, test, type Page } from "@playwright/test";
 import type { ExtractionEnvelopeImportResult } from "../../src/extraction-envelope.js";
+import { readabilityFailures } from "./contrast.js";
 
 const FIXTURE_PATH = "/tests/browser/fixtures/review-workbench-element.html";
 
@@ -764,6 +765,17 @@ test.describe("LIGHT MODE: color-scheme=light produces correct token flip", () =
     expect(pageErrors).toEqual([]);
     expect(consoleErrors).toEqual([]);
   });
+
+  for (const scheme of ["dark", "light"] as const) {
+    test(`the element's text is readable in ${scheme}`, async ({ page }) => {
+      const { pageErrors } = await loadFixture(page);
+      await page.evaluate((value) => document.getElementById("wbe")!.setAttribute("color-scheme", value), scheme);
+      await assignSession(page, SESSION_FIXTURE);
+      await expect(page.locator("#wbe").getByTestId("use-proposed").first()).toBeVisible();
+      expect(await readabilityFailures(page, "#wbe")).toEqual([]);
+      expect(pageErrors).toEqual([]);
+    });
+  }
 
   test("light mode resolves derived aliases and the survey brand against light values", async ({ page }) => {
     const { consoleErrors, pageErrors } = await loadFixture(page);
