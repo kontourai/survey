@@ -81,10 +81,10 @@ export const REVIEW_CARD_TOKENS_CSS = `:root {
        and source link use --k-brand as text, so light mode takes @kontourai/ui's
        survey light brand, retinted in 1.18 to clear 4.5:1. */
     --k-brand: #107e6d;
-    --k-positive: #168257;
-    --k-caution: #8a5a00;
-    --k-negative: #c83b3b;
-    --k-active: #3f6fd6;
+    --k-positive: #246e47;
+    --k-caution: #854d00;
+    --k-negative: #b62740;
+    --k-active: #2858c2;
   }
 }`;
 

@@ -28,8 +28,8 @@ importers:
         specifier: ^5.0.3
         version: 5.0.3(@anthropic-ai/sdk@1.8.0(zod@4.6.7))(@kontourai/relay@0.8.0(@ai-sdk/provider@4.0.4)(@anthropic-ai/sdk@1.8.0(zod@4.6.7)))(playwright@1.65.0)(typescript@7.0.2)
       '@kontourai/ui':
-        specifier: ^1.20.0
-        version: 1.20.1(react@19.2.7)
+        specifier: ^1.21.1
+        version: 1.21.1(react@19.2.7)
       '@kontourai/veritas':
         specifier: 1.12.2
         version: 1.12.2(@kontourai/survey@8.4.0(typescript@7.0.2))(zod@4.6.7)
@@ -377,8 +377,8 @@ packages:
       typescript:
         optional: true
 
-  '@kontourai/ui@1.20.1':
-    resolution: {integrity: sha512-V3GHhEKMclbZ7dnw3kFgatCbuQIK1q3wjTLObfVxQB8pb3yOmdTtkZof0RZ3Qi6IVHQZ37EOIg6Lj65cgWFEJQ==}
+  '@kontourai/ui@1.21.1':
+    resolution: {integrity: sha512-LeGsdDIJ/Nr9TaquOykX45fUBMxsC2Jx2Lg56YYOboUauHzMbDFHproPvn9F/sqYaJwagsxkbcVZPLfOmyBg9g==}
     engines: {node: '>=22'}
     peerDependencies:
       react: ^19.0.0
@@ -1528,7 +1528,7 @@ snapshots:
       - canvas
       - playwright
 
-  '@kontourai/ui@1.20.1(react@19.2.7)':
+  '@kontourai/ui@1.21.1(react@19.2.7)':
     dependencies:
       react: 19.2.7
 

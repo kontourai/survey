@@ -138,10 +138,10 @@
   --k-text: #1e2319;
   --k-text-muted: #596250;
   --k-text-faint: #68705f;
-  --k-positive: #2f7d32;
-  --k-caution: #8a6500;
-  --k-negative: #b93a36;
-  --k-active: #247f75;
+  --k-positive: #186e3a;
+  --k-caution: #775910;
+  --k-negative: #ae2f2d;
+  --k-active: #156159;
   --k-status-contrast: #ffffff;
   --k-positive-soft: color-mix(in oklab, var(--k-positive) 14%, transparent);
   --k-caution-soft: color-mix(in oklab, var(--k-caution) 14%, transparent);
