@@ -1,5 +1,14 @@
 # Changelog
 
+## [9.2.1](https://github.com/kontourai/survey/compare/v9.2.0...v9.2.1) (2026-12-23)
+
+
+### Fixes
+
+* **build:** accept @kontourai/ui 1.21 ([9781938](https://github.com/kontourai/survey/commit/9781938253de418439dac133f0a1b391455e4615))
+* **review-card:** keep selected button text readable on its tint ([9781938](https://github.com/kontourai/survey/commit/9781938253de418439dac133f0a1b391455e4615))
+* **review-workbench:** keep decision text and highlights readable ([#394](https://github.com/kontourai/survey/issues/394)) ([9781938](https://github.com/kontourai/survey/commit/9781938253de418439dac133f0a1b391455e4615))
+
 ## [9.2.0](https://github.com/kontourai/survey/compare/v9.1.0...v9.2.0) (2026-12-17)
 
 
