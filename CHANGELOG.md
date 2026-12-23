@@ -1,5 +1,15 @@
 # Changelog
 
+## [8.2.2](https://github.com/kontourai/survey/compare/v8.2.1...v8.2.2) (2026-12-23)
+
+Published with the npm tag `release-8.2`. The same fixes as 9.2.1.
+
+### Fixes
+
+* **review-workbench:** keep decision text and highlights readable
+* **review-card:** keep selected button text readable on its tint
+* **build:** accept @kontourai/ui 1.21
+
 ## [8.2.1](https://github.com/kontourai/survey/compare/v8.2.0...v8.2.1) (2026-10-14)
 
 
