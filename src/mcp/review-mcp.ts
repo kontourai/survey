@@ -345,10 +345,10 @@ function buildReviewCardHtml(
        and source link use --k-brand as text, so light mode takes @kontourai/ui's
        survey light brand, retinted in 1.18 to clear 4.5:1. */
     --k-brand: #107e6d;
-    --k-positive: #168257;
-    --k-caution: #8a5a00;
-    --k-negative: #c83b3b;
-    --k-active: #3f6fd6;
+    --k-positive: #246e47;
+    --k-caution: #854d00;
+    --k-negative: #b62740;
+    --k-active: #2858c2;
   }
 }
 *,*::before,*::after{box-sizing:border-box}
@@ -378,10 +378,10 @@ h1{font-size:15px;font-weight:700;margin:0 0 4px}
 .btn-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .btn{padding:9px 4px;border:1px solid var(--k-line-strong);border-radius:var(--k-radius-sm);background:var(--k-panel-raised);color:var(--k-text-muted);font:inherit;font-size:12px;font-weight:600;cursor:pointer;transition:background .12s,color .12s,border-color .12s}
 .btn:hover{background:var(--k-panel);border-color:var(--k-brand);color:var(--k-text)}
-.btn-accept:hover,.btn-accept.active{background:color-mix(in srgb,var(--k-positive) 16%,transparent);border-color:var(--k-positive);color:var(--k-positive)}
-.btn-hold:hover,.btn-hold.active{background:color-mix(in srgb,var(--k-caution) 16%,transparent);border-color:var(--k-caution);color:var(--k-caution)}
-.btn-reject:hover,.btn-reject.active{background:color-mix(in srgb,var(--k-negative) 16%,transparent);border-color:var(--k-negative);color:var(--k-negative)}
-.btn-unconfirmed:hover,.btn-unconfirmed.active{background:color-mix(in srgb,var(--k-caution) 16%,transparent);border-color:var(--k-caution);color:var(--k-caution)}
+.btn-accept:hover,.btn-accept.active{background:color-mix(in srgb,var(--k-positive) 14%,transparent);border-color:var(--k-positive);color:var(--k-positive)}
+.btn-hold:hover,.btn-hold.active{background:color-mix(in srgb,var(--k-caution) 14%,transparent);border-color:var(--k-caution);color:var(--k-caution)}
+.btn-reject:hover,.btn-reject.active{background:color-mix(in srgb,var(--k-negative) 14%,transparent);border-color:var(--k-negative);color:var(--k-negative)}
+.btn-unconfirmed:hover,.btn-unconfirmed.active{background:color-mix(in srgb,var(--k-caution) 14%,transparent);border-color:var(--k-caution);color:var(--k-caution)}
 .feedback{font-size:11px;color:var(--k-text-faint);margin-top:8px;min-height:16px}
 .btn-select{width:100%;margin-top:8px}
 .choice{font-family:var(--k-font-mono);font-size:10px;font-weight:600;margin-top:8px;text-transform:uppercase;letter-spacing:.06em}

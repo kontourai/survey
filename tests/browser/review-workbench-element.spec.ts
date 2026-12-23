@@ -11,6 +11,7 @@
 
 import { expect, test, type Page } from "@playwright/test";
 import type { ExtractionEnvelopeImportResult } from "../../src/extraction-envelope.js";
+import { readabilityFailures } from "./contrast.js";
 
 const FIXTURE_PATH = "/tests/browser/fixtures/review-workbench-element.html";
 
@@ -509,21 +510,21 @@ test.describe("THEME PIERCING: host CSS custom properties reach shadow DOM", () 
 
     await assignSession(page, SESSION_FIXTURE);
 
-    // Capture the baseline "Needs review" chip color — .chip.review uses
-    // `color: var(--k-brand)` directly (both fixture items are undecided).
+    // Capture the baseline "Needs review" dot — .chip.review::before paints
+    // `--k-brand` directly (both fixture items are undecided).
     const baselineChipColor: string = await page.evaluate(() => {
       const host = document.getElementById("wbe");
       if (!host?.shadowRoot) return "";
       const el = host.shadowRoot.querySelector<HTMLElement>(".chip.review");
-      return el ? window.getComputedStyle(el).color : "";
+      return el ? window.getComputedStyle(el, "::before").backgroundColor : "";
     });
     expect(baselineChipColor).not.toBe("");
 
     // Override --k-brand and --k-positive on the host element.
     // CSS custom properties inherit through shadow DOM boundaries, so the
-    // shadow-internal `.chip.review { color: var(--k-brand) }` rule picks up the
-    // override. The inline style on the host has higher specificity than the
-    // :host block and the .survey-workbench-embed block inside the shadow.
+    // shadow-internal `.chip.review::before` rule picks up the override. The
+    // inline style on the host has higher specificity than the :host block and
+    // the .survey-workbench-embed block inside the shadow.
     await page.evaluate(() => {
       const host = document.getElementById("wbe")!;
       host.style.setProperty("--k-brand", "rgb(255, 0, 128)");
@@ -537,7 +538,7 @@ test.describe("THEME PIERCING: host CSS custom properties reach shadow DOM", () 
         const host = document.getElementById("wbe");
         if (!host?.shadowRoot) return false;
         const el = host.shadowRoot.querySelector<HTMLElement>(".chip.review");
-        return el ? window.getComputedStyle(el).color !== baseline : false;
+        return el ? window.getComputedStyle(el, "::before").backgroundColor !== baseline : false;
       },
       baselineChipColor,
     );
@@ -546,7 +547,7 @@ test.describe("THEME PIERCING: host CSS custom properties reach shadow DOM", () 
       const host = document.getElementById("wbe");
       if (!host?.shadowRoot) return "";
       const el = host.shadowRoot.querySelector<HTMLElement>(".chip.review");
-      return el ? window.getComputedStyle(el).color : "";
+      return el ? window.getComputedStyle(el, "::before").backgroundColor : "";
     });
 
     // The overridden color must differ from baseline and match our injected value,
@@ -764,6 +765,17 @@ test.describe("LIGHT MODE: color-scheme=light produces correct token flip", () =
     expect(pageErrors).toEqual([]);
     expect(consoleErrors).toEqual([]);
   });
+
+  for (const scheme of ["dark", "light"] as const) {
+    test(`the element's text is readable in ${scheme}`, async ({ page }) => {
+      const { pageErrors } = await loadFixture(page);
+      await page.evaluate((value) => document.getElementById("wbe")!.setAttribute("color-scheme", value), scheme);
+      await assignSession(page, SESSION_FIXTURE);
+      await expect(page.locator("#wbe").getByTestId("use-proposed").first()).toBeVisible();
+      expect(await readabilityFailures(page, "#wbe")).toEqual([]);
+      expect(pageErrors).toEqual([]);
+    });
+  }
 
   test("light mode resolves derived aliases and the survey brand against light values", async ({ page }) => {
     const { consoleErrors, pageErrors } = await loadFixture(page);

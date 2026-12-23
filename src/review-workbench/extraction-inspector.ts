@@ -614,6 +614,9 @@ function anchorHtml(candidate: ExtractionInspectorCandidate, highlightElementId:
  * per candidate in the model. `data-highlight-return-to` is separate from the
  * anchor's `data-highlight-candidate-id` so the documented reverse lookup keeps
  * resolving to exactly one element.
+ *
+ * Its name starts with the text it shows, so speech control can target it by
+ * what a reader sees (WCAG 2.5.3) and a screen reader still reads the source.
  */
 function markHtml(segment: string, active: ExtractionInspectorCandidate[], highlightIdFor: (candidate: ExtractionInspectorCandidate) => string): string {
   const fields = active.map(c => escapeHtml(c.field)).join(", ");
@@ -622,7 +625,7 @@ function markHtml(segment: string, active: ExtractionInspectorCandidate[], highl
   // only one left the others with a highlight that could not be navigated to or
   // returned from — the label said two, the binding said one.
   const bindings = active.map(c => escapeHtml(highlightIdFor(c))).join(" ");
-  return `<mark class="source-highlight" role="button" tabindex="0" data-highlight-return-to="${bindings}" aria-label="Highlighted for ${fields}; activate to return to candidate">${segment}</mark>`;
+  return `<mark class="source-highlight" role="button" tabindex="0" data-highlight-return-to="${bindings}" aria-label="${segment}. Highlighted for ${fields}; activate to return to candidate">${segment}</mark>`;
 }
 function formatContext(candidate: ExtractionInspectorCandidate): string {
   const context: string[] = [];

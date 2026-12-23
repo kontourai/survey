@@ -121,9 +121,20 @@
   --k-font-ui: "Hanken Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --k-font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* motion */
+  /* motion — easing by role, durations by step. --k-ease and --k-dur are the
+     original pair and keep their values: --k-ease is the default ease-out
+     (things arriving, hover feedback), --k-dur the base step. Exits use
+     --k-ease-in and a step down, so a surface leaves faster than it came.
+     Every duration collapses under reduced motion (the blocks at the end of
+     this file); easings do not, since they have no effect at a near-zero
+     duration. Primitives animate only opacity and transforms. */
   --k-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --k-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --k-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --k-ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
+  --k-dur-fast: 0.12s;
   --k-dur: 0.16s;
+  --k-dur-slow: 0.24s;
 
   /* border width — replaces the ad-hoc calc(var(--k-space-1) / 4) math that
      hairline borders computed inline across primitives. */
@@ -242,11 +253,11 @@
   --k-action: #0e7c64;
   --k-action-contrast: #ffffff;
   --k-focus: #0e7c64;
-  --k-positive: #168257;
-  --k-caution: #8a5a00;
-  --k-negative: #c83b3b;
+  --k-positive: #246e47;
+  --k-caution: #854d00;
+  --k-negative: #b62740;
   --k-neutral: #5f6975;
-  --k-active: #3f6fd6;
+  --k-active: #2858c2;
   --k-status-contrast: #ffffff;
 
   /* Light trust inks are dark enough that each label clears AA on its own
@@ -279,4 +290,26 @@
   --k-caution-soft: color-mix(in oklab, var(--k-caution) 14%, transparent);
   --k-negative-soft: color-mix(in oklab, var(--k-negative) 14%, transparent);
   --k-active-soft: color-mix(in oklab, var(--k-active) 14%, transparent);
+}
+
+/* Reduced motion. The duration tokens collapse to a near-zero step, so every
+   transition and animation that reads them (the kit's and a consumer's) ends
+   at once. 0.01ms rather than 0s: a zero-length transition never starts, so a
+   consumer waiting for transitionend or an animation's finished promise
+   would wait forever. Two triggers, one contract: the operating system's
+   preference, and data-motion="reduce" on the root (or on any element, for
+   its subtree) for a product's own Reduced choice. Only durations live here;
+   a product owns any wider policy, such as a global animation reset. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --k-dur-fast: 0.01ms;
+    --k-dur: 0.01ms;
+    --k-dur-slow: 0.01ms;
+  }
+}
+
+[data-motion="reduce"] {
+  --k-dur-fast: 0.01ms;
+  --k-dur: 0.01ms;
+  --k-dur-slow: 0.01ms;
 }

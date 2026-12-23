@@ -15,6 +15,7 @@ import { importExtractionEnvelope, type PortableExtractionResultEnvelope } from 
 
 import { initialReviewQueueSessionState } from "../../src/review-workbench/review-queue-session.js";
 import { sha256Hex } from "../../src/sha256.js";
+import { readabilityFailures } from "./contrast.js";
 import {
   buildEnvelopeImportFixture,
   envelopeArtifactText,
@@ -517,11 +518,23 @@ test.describe("embedded workbench: host theming", () => {
     await page.addStyleTag({
       content: ".survey-workbench-embed[class][class][class] { --k-brand: rgb(255, 0, 128); }",
     });
-    const chipColor = await page
-      .locator(".chip.review")
-      .first()
-      .evaluate((node) => window.getComputedStyle(node).color);
-    expect(chipColor).toBe("rgb(255, 0, 128)");
+    const chip = await page.locator(".chip.review").first().evaluate((node) => ({
+      dot: window.getComputedStyle(node, "::before").backgroundColor,
+      text: window.getComputedStyle(node).color,
+      body: window.getComputedStyle(node.closest(".survey-workbench-embed")!).color,
+    }));
+    expect(chip.dot).toBe("rgb(255, 0, 128)");
+    // A host may pick any brand, so it never colors the words.
+    expect(chip.text).toBe(chip.body);
+
+    // Brands that would vanish as text in one theme or the other.
+    for (const brand of ["#fff3b0", "#0b0b12"]) {
+      await page.addStyleTag({ content: `.survey-workbench-embed[class][class][class] { --k-brand: ${brand}; }` });
+      for (const theme of ["dark", "light"]) {
+        await page.getByTestId("embed").evaluate((embed, value) => embed.setAttribute("data-theme", value), theme);
+        expect(await readabilityFailures(page, ".chip.review")).toEqual([]);
+      }
+    }
 
     expect(pageErrors).toEqual([]);
   });
@@ -840,13 +853,48 @@ test.describe("embedded workbench: envelope-imported decisions", () => {
     // The embed's decided count is a <span> inside .progress, and the embed styled
     // no rule for it, so a host that loads the kit painted a gradient over the text.
     await page.addStyleTag({
-      content: ".progress { height: 8px; } .progress span { display: block; height: 100%; background: linear-gradient(90deg, #5ce0c6, #7aa2ff); }",
+      content: ".progress { height: 8px; border: 1px solid; background: #0a0e13; } .progress span { display: block; height: 100%; background: linear-gradient(90deg, #5ce0c6, #7aa2ff); }",
     });
     const ptext = page.locator(".progress .ptext");
     const painted = await ptext.evaluate((node) => window.getComputedStyle(node).backgroundImage);
     expect(painted).toBe("none");
     await expect(page.getByTestId("decided-count")).toBeVisible();
 
+    // The same rule fixed the row at 8px, so Apply hung over the filters below it.
+    const row = await page.locator(".progress").boundingBox();
+    const apply = await page.getByTestId("apply-button").boundingBox();
+    expect(row && apply).toBeTruthy();
+    expect(apply!.y + apply!.height).toBeLessThanOrEqual(row!.y + row!.height + 1);
+
     expect(pageErrors).toEqual([]);
   });
+});
+
+test.describe("embedded workbench: readable in both themes", () => {
+  for (const theme of ["dark", "light"] as const) {
+    test(`every decision state has readable text and names in ${theme}`, async ({ page }) => {
+      const { pageErrors } = await loadEmbed(page);
+      await page.getByTestId("embed").evaluate((embed, value) => embed.setAttribute("data-theme", value), theme);
+      await expect(page.locator("mark.source-highlight").first()).toBeVisible();
+      await expect(page.getByTestId("use-proposed").first()).toBeVisible();
+      expect(await readabilityFailures(page, "#embed")).toEqual([]);
+
+      const field = page.getByTestId("review-field").first();
+      await field.getByTestId("use-proposed").click();
+      await expect(field.getByTestId("decided-chip")).toBeVisible();
+      expect(await readabilityFailures(page, "#embed")).toEqual([]);
+
+      // Chips the fixture does not reach, rated on the same card.
+      await field.getByTestId("decided-chip").evaluate((chip) => {
+        for (const state of ["review", "accepted", "kept", "rejected", "could-not-confirm", "state-lifecycle pending"]) {
+          const copy = chip.cloneNode(true) as HTMLElement;
+          copy.className = `chip ${state}`;
+          copy.textContent = state;
+          chip.after(copy);
+        }
+      });
+      expect(await readabilityFailures(page, "#embed")).toEqual([]);
+      expect(pageErrors).toEqual([]);
+    });
+  }
 });

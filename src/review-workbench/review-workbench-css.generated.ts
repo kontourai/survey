@@ -125,9 +125,20 @@ export const REVIEW_WORKBENCH_CSS: string = `/* Bundled, scoped Survey Review Wo
   --k-font-ui: "Hanken Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --k-font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* motion */
+  /* motion — easing by role, durations by step. --k-ease and --k-dur are the
+     original pair and keep their values: --k-ease is the default ease-out
+     (things arriving, hover feedback), --k-dur the base step. Exits use
+     --k-ease-in and a step down, so a surface leaves faster than it came.
+     Every duration collapses under reduced motion (the blocks at the end of
+     this file); easings do not, since they have no effect at a near-zero
+     duration. Primitives animate only opacity and transforms. */
   --k-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --k-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --k-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --k-ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
+  --k-dur-fast: 0.12s;
   --k-dur: 0.16s;
+  --k-dur-slow: 0.24s;
 
   /* border width — replaces the ad-hoc calc(var(--k-space-1) / 4) math that
      hairline borders computed inline across primitives. */
@@ -246,11 +257,11 @@ export const REVIEW_WORKBENCH_CSS: string = `/* Bundled, scoped Survey Review Wo
   --k-action: #0e7c64;
   --k-action-contrast: #ffffff;
   --k-focus: #0e7c64;
-  --k-positive: #168257;
-  --k-caution: #8a5a00;
-  --k-negative: #c83b3b;
+  --k-positive: #246e47;
+  --k-caution: #854d00;
+  --k-negative: #b62740;
   --k-neutral: #5f6975;
-  --k-active: #3f6fd6;
+  --k-active: #2858c2;
   --k-status-contrast: #ffffff;
 
   /* Light trust inks are dark enough that each label clears AA on its own
@@ -283,6 +294,28 @@ export const REVIEW_WORKBENCH_CSS: string = `/* Bundled, scoped Survey Review Wo
   --k-caution-soft: color-mix(in oklab, var(--k-caution) 14%, transparent);
   --k-negative-soft: color-mix(in oklab, var(--k-negative) 14%, transparent);
   --k-active-soft: color-mix(in oklab, var(--k-active) 14%, transparent);
+}
+
+/* Reduced motion. The duration tokens collapse to a near-zero step, so every
+   transition and animation that reads them (the kit's and a consumer's) ends
+   at once. 0.01ms rather than 0s: a zero-length transition never starts, so a
+   consumer waiting for transitionend or an animation's finished promise
+   would wait forever. Two triggers, one contract: the operating system's
+   preference, and data-motion="reduce" on the root (or on any element, for
+   its subtree) for a product's own Reduced choice. Only durations live here;
+   a product owns any wider policy, such as a global animation reset. */
+@media (prefers-reduced-motion: reduce) {
+  .survey-workbench-embed{
+    --k-dur-fast: 0.01ms;
+    --k-dur: 0.01ms;
+    --k-dur-slow: 0.01ms;
+  }
+}
+
+.survey-workbench-embed [data-motion="reduce"]{
+  --k-dur-fast: 0.01ms;
+  --k-dur: 0.01ms;
+  --k-dur-slow: 0.01ms;
 }
 
 
@@ -426,10 +459,10 @@ export const REVIEW_WORKBENCH_CSS: string = `/* Bundled, scoped Survey Review Wo
   --k-text: #1e2319;
   --k-text-muted: #596250;
   --k-text-faint: #68705f;
-  --k-positive: #2f7d32;
-  --k-caution: #8a6500;
-  --k-negative: #b93a36;
-  --k-active: #247f75;
+  --k-positive: #186e3a;
+  --k-caution: #775910;
+  --k-negative: #ae2f2d;
+  --k-active: #156159;
   --k-status-contrast: #ffffff;
   --k-positive-soft: color-mix(in oklab, var(--k-positive) 14%, transparent);
   --k-caution-soft: color-mix(in oklab, var(--k-caution) 14%, transparent);
@@ -772,7 +805,11 @@ export const REVIEW_WORKBENCH_CSS: string = `/* Bundled, scoped Survey Review Wo
 
 /* progress + apply */
 
+/* A host that loads @kontourai/ui has its own .progress: an 8px bordered bar. */
 .survey-workbench-embed .progress{
+  height: auto;
+  border: 0;
+  background: none;
   display: flex;
   align-items: center;
   gap: 14px;
@@ -923,7 +960,9 @@ export const REVIEW_WORKBENCH_CSS: string = `/* Bundled, scoped Survey Review Wo
   background: currentColor;
 }
 
-.survey-workbench-embed .chip.review{ color: var(--k-brand); background: var(--k-brand-wash); }
+/* A host may set any brand, so the brand marks the dot and tint, never the text. */
+.survey-workbench-embed .chip.review{ color: var(--k-text); background: var(--k-brand-wash); }
+.survey-workbench-embed .chip.review::before, .survey-workbench-embed .chip.state-lifecycle.pending::before{ background: var(--k-brand); }
 .survey-workbench-embed .chip.accepted{ color: var(--k-positive); background: var(--k-positive-wash); }
 .survey-workbench-embed .chip.kept{ color: var(--k-muted); background: var(--k-sunken); }
 .survey-workbench-embed .chip.rejected{ color: var(--k-negative); background: var(--k-negative-wash); }
@@ -948,7 +987,7 @@ export const REVIEW_WORKBENCH_CSS: string = `/* Bundled, scoped Survey Review Wo
 .survey-workbench-embed .chip.state-content.unsupported{ color: var(--k-negative); background: var(--k-negative-wash); }
 .survey-workbench-embed .chip.state-content.none,
 .survey-workbench-embed .chip.state-lifecycle.superseded{ color: var(--k-muted); background: var(--k-sunken); }
-.survey-workbench-embed .chip.state-lifecycle.pending{ color: var(--k-brand); background: var(--k-brand-wash); }
+.survey-workbench-embed .chip.state-lifecycle.pending{ color: var(--k-text); background: var(--k-brand-wash); }
 .survey-workbench-embed .chip.state-lifecycle.accepted{ color: var(--k-positive); background: var(--k-positive-wash); }
 .survey-workbench-embed .chip.state-lifecycle.rejected{ color: var(--k-negative); background: var(--k-negative-wash); }
 .survey-workbench-embed .chip.state-lifecycle.could_not_confirm{ color: var(--k-caution); background: var(--k-caution-wash); }
@@ -1323,13 +1362,13 @@ export const REVIEW_WORKBENCH_CSS: string = `/* Bundled, scoped Survey Review Wo
 .survey-workbench-embed .btn.use{
   background: var(--k-positive);
   border-color: var(--k-positive);
-  color: #ffffff;
+  color: var(--k-status-contrast);
 }
 
 .survey-workbench-embed .btn.use:hover{
   background: var(--k-positive);
   border-color: var(--k-positive);
-  color: #ffffff;
+  color: var(--k-status-contrast);
   filter: brightness(1.07);
 }
 
@@ -1812,6 +1851,7 @@ export const REVIEW_WORKBENCH_DARK_TOKEN_DECLARATIONS: string = `  --k-bg: #0a0e
   --k-caution: #f3b14b;
   --k-negative: #ff6f6f;
   --k-neutral: #6f8095;
+  --k-status-contrast: #06080b;
   --k-positive-soft: color-mix(in oklab, var(--k-positive) 14%, transparent);
   --k-caution-soft: color-mix(in oklab, var(--k-caution) 14%, transparent);
   --k-negative-soft: color-mix(in oklab, var(--k-negative) 14%, transparent);
@@ -1834,11 +1874,12 @@ export const REVIEW_WORKBENCH_LIGHT_TOKEN_DECLARATIONS: string = `  --k-bg: #f5f
   --k-text-faint: #6a707b;
   --k-brand: #0e7c64;
   --k-brand-contrast: #ffffff;
-  --k-positive: #168257;
-  --k-caution: #8a5a00;
-  --k-negative: #c83b3b;
+  --k-positive: #246e47;
+  --k-caution: #854d00;
+  --k-negative: #b62740;
   --k-neutral: #5f6975;
-  --k-active: #3f6fd6;
+  --k-active: #2858c2;
+  --k-status-contrast: #ffffff;
   --k-positive-soft: color-mix(in oklab, var(--k-positive) 14%, transparent);
   --k-caution-soft: color-mix(in oklab, var(--k-caution) 14%, transparent);
   --k-negative-soft: color-mix(in oklab, var(--k-negative) 14%, transparent);
@@ -1850,8 +1891,8 @@ export const REVIEW_WORKBENCH_THEME_TOKEN_DECLARATIONS: Readonly<Record<string, 
     "light": "  --k-bg: #f5f4ef;\n  --k-text-faint: #6a707b;\n  --k-brand: #107e6d;"
   },
   "console": {
-    "dark": "  --k-font-ui: \"Aptos Narrow\", \"DIN Condensed\", \"IBM Plex Sans Condensed\", \"Gill Sans\", sans-serif;\n  --k-font-display: \"Aptos Narrow\", \"DIN Condensed\", \"IBM Plex Sans Condensed\", \"Gill Sans\", sans-serif;\n  --k-radius-sm: 0;\n  --k-radius-md: 0;\n  --k-brand: #c9ff4a;\n  --k-brand-contrast: #11120f;\n  --k-bg: #11120f;\n  --k-panel: #191b16;\n  --k-panel-raised: #20231e;\n  --k-line: #3a4035;\n  --k-line-strong: #8ea36e;\n  --k-text: #f2f0e8;\n  --k-text-muted: #a6ab9c;\n  --k-text-faint: #858b7e;\n  --k-positive: #a6d37b;\n  --k-caution: #e8c15f;\n  --k-negative: #ee776f;\n  --k-active: #84d8c8;\n  --k-positive-soft: color-mix(in oklab, var(--k-positive) 14%, transparent);\n  --k-caution-soft: color-mix(in oklab, var(--k-caution) 14%, transparent);\n  --k-negative-soft: color-mix(in oklab, var(--k-negative) 14%, transparent);\n  --k-active-soft: color-mix(in oklab, var(--k-active) 14%, transparent);",
-    "light": "  --k-brand: #577800;\n  --k-brand-contrast: #ffffff;\n  --k-bg: #f3f5eb;\n  --k-panel: #fbfcf7;\n  --k-panel-raised: #eef2e6;\n  --k-line: #ccd5bf;\n  --k-line-strong: #8fa36f;\n  --k-text: #1e2319;\n  --k-text-muted: #596250;\n  --k-text-faint: #68705f;\n  --k-positive: #2f7d32;\n  --k-caution: #8a6500;\n  --k-negative: #b93a36;\n  --k-active: #247f75;\n  --k-positive-soft: color-mix(in oklab, var(--k-positive) 14%, transparent);\n  --k-caution-soft: color-mix(in oklab, var(--k-caution) 14%, transparent);\n  --k-negative-soft: color-mix(in oklab, var(--k-negative) 14%, transparent);\n  --k-active-soft: color-mix(in oklab, var(--k-active) 14%, transparent);"
+    "dark": "  --k-font-ui: \"Aptos Narrow\", \"DIN Condensed\", \"IBM Plex Sans Condensed\", \"Gill Sans\", sans-serif;\n  --k-font-display: \"Aptos Narrow\", \"DIN Condensed\", \"IBM Plex Sans Condensed\", \"Gill Sans\", sans-serif;\n  --k-radius-sm: 0;\n  --k-radius-md: 0;\n  --k-brand: #c9ff4a;\n  --k-brand-contrast: #11120f;\n  --k-bg: #11120f;\n  --k-panel: #191b16;\n  --k-panel-raised: #20231e;\n  --k-line: #3a4035;\n  --k-line-strong: #8ea36e;\n  --k-text: #f2f0e8;\n  --k-text-muted: #a6ab9c;\n  --k-text-faint: #858b7e;\n  --k-positive: #a6d37b;\n  --k-caution: #e8c15f;\n  --k-negative: #ee776f;\n  --k-active: #84d8c8;\n  --k-status-contrast: #11120f;\n  --k-positive-soft: color-mix(in oklab, var(--k-positive) 14%, transparent);\n  --k-caution-soft: color-mix(in oklab, var(--k-caution) 14%, transparent);\n  --k-negative-soft: color-mix(in oklab, var(--k-negative) 14%, transparent);\n  --k-active-soft: color-mix(in oklab, var(--k-active) 14%, transparent);",
+    "light": "  --k-brand: #577800;\n  --k-brand-contrast: #ffffff;\n  --k-bg: #f3f5eb;\n  --k-panel: #fbfcf7;\n  --k-panel-raised: #eef2e6;\n  --k-line: #ccd5bf;\n  --k-line-strong: #8fa36f;\n  --k-text: #1e2319;\n  --k-text-muted: #596250;\n  --k-text-faint: #68705f;\n  --k-positive: #186e3a;\n  --k-caution: #775910;\n  --k-negative: #ae2f2d;\n  --k-active: #156159;\n  --k-status-contrast: #ffffff;\n  --k-positive-soft: color-mix(in oklab, var(--k-positive) 14%, transparent);\n  --k-caution-soft: color-mix(in oklab, var(--k-caution) 14%, transparent);\n  --k-negative-soft: color-mix(in oklab, var(--k-negative) 14%, transparent);\n  --k-active-soft: color-mix(in oklab, var(--k-active) 14%, transparent);"
   },
   "flow": {
     "dark": "  --k-brand: #3890ae;",
