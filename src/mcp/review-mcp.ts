@@ -256,8 +256,8 @@ const MCP_CARD_EXTRA_CSS = `.note-label{font-size:11px;color:var(--k-text-muted)
 .note-input{width:100%;background:var(--k-panel-raised);border:1px solid var(--k-line-strong);border-radius:var(--k-radius-sm);color:var(--k-text);font:inherit;font-size:12px;padding:7px 10px;resize:vertical;min-height:52px}
 .note-input:focus{outline:2px solid var(--k-brand);outline-offset:1px;border-color:transparent}
 .btn-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr));gap:8px;margin-top:10px}
-.btn-reject:hover,.btn-reject.active{background:color-mix(in srgb,var(--k-negative) 16%,transparent);border-color:var(--k-negative);color:var(--k-negative)}
-.btn-unconfirmed:hover,.btn-unconfirmed.active{background:color-mix(in srgb,var(--k-caution) 16%,transparent);border-color:var(--k-caution);color:var(--k-caution)}
+.btn-reject:hover,.btn-reject.active{background:color-mix(in srgb,var(--k-negative) 14%,transparent);border-color:var(--k-negative);color:var(--k-negative)}
+.btn-unconfirmed:hover,.btn-unconfirmed.active{background:color-mix(in srgb,var(--k-caution) 14%,transparent);border-color:var(--k-caution);color:var(--k-caution)}
 .btn-select{width:100%;margin-top:8px}
 .choice{font-family:var(--k-font-mono);font-size:10px;font-weight:600;margin-top:8px;text-transform:uppercase;letter-spacing:.06em}
 .choice.chosen{color:var(--k-positive)}

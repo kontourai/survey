@@ -75,6 +75,11 @@ bidirectional-formatting characters are removed, so a value cannot reorder or
 hide what the person reads. The card's
 layout fits a 280px-wide frame without horizontal scrolling.
 
+The card carries its own copy of the `@kontourai/ui` colors and follows the
+viewer's light or dark setting. The host's theme does not reach into the frame.
+In both modes the status and selected-button text keeps at least 4.5:1 contrast
+on its tinted background.
+
 The document carries its own Content-Security-Policy: `default-src 'none'`, with
 the card's constant script and stylesheet allowed by SHA-256 hash only. There is
 no `unsafe-inline`, and `connect-src`, `img-src`, `font-src`, `frame-src`,
