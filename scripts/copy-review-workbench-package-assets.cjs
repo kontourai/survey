@@ -112,10 +112,13 @@ async function resolveInstalledTokenRoot() {
  * Return the --k-* declarations (name -> whitespace-normalized value) of the
  * one rule whose selector list satisfies `matches`. `matches` receives the
  * list's top-level selectors, trimmed. Throws when no rule or several match.
+ * Rules inside an at-rule apply conditionally (the kit repeats `:root` under
+ * prefers-reduced-motion), so they are not candidates.
  */
 function readRuleDeclarations(css, matches, description) {
   const uncommented = css.replace(/\/\*[\s\S]*?\*\//g, "");
-  const rules = [...uncommented.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+  const unconditional = uncommented.replace(/@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, "");
+  const rules = [...unconditional.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
     .filter((match) => matches(splitSelectorList(match[1]).map((selector) => selector.trim())));
   if (rules.length !== 1) {
     throw new Error(`Expected exactly one ${description} rule in @kontourai/ui tokens, found ${rules.length}.`);

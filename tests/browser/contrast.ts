@@ -6,6 +6,12 @@ import type { Page } from "@playwright/test";
  * `include`, as axe measures them on the rendered colors, one line per element.
  */
 export async function readabilityFailures(page: Page, include: string): Promise<string[]> {
+  // Controls fade between themes and states; a color read mid-fade belongs to neither.
+  await page.evaluate(async () => {
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const fades = document.getAnimations().filter((animation) => animation.effect?.getTiming().iterations !== Infinity);
+    await Promise.all(fades.map((animation) => animation.finished.catch(() => undefined)));
+  });
   const { violations } = await new AxeBuilder({ page })
     .include(include)
     .withRules(["color-contrast", "label-content-name-mismatch"])

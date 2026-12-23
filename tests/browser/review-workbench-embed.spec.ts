@@ -518,11 +518,23 @@ test.describe("embedded workbench: host theming", () => {
     await page.addStyleTag({
       content: ".survey-workbench-embed[class][class][class] { --k-brand: rgb(255, 0, 128); }",
     });
-    const chipColor = await page
-      .locator(".chip.review")
-      .first()
-      .evaluate((node) => window.getComputedStyle(node).color);
-    expect(chipColor).toBe("rgb(255, 0, 128)");
+    const chip = await page.locator(".chip.review").first().evaluate((node) => ({
+      dot: window.getComputedStyle(node, "::before").backgroundColor,
+      text: window.getComputedStyle(node).color,
+      body: window.getComputedStyle(node.closest(".survey-workbench-embed")!).color,
+    }));
+    expect(chip.dot).toBe("rgb(255, 0, 128)");
+    // A host may pick any brand, so it never colors the words.
+    expect(chip.text).toBe(chip.body);
+
+    // Brands that would vanish as text in one theme or the other.
+    for (const brand of ["#fff3b0", "#0b0b12"]) {
+      await page.addStyleTag({ content: `.survey-workbench-embed[class][class][class] { --k-brand: ${brand}; }` });
+      for (const theme of ["dark", "light"]) {
+        await page.getByTestId("embed").evaluate((embed, value) => embed.setAttribute("data-theme", value), theme);
+        expect(await readabilityFailures(page, ".chip.review")).toEqual([]);
+      }
+    }
 
     expect(pageErrors).toEqual([]);
   });

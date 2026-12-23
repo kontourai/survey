@@ -510,21 +510,21 @@ test.describe("THEME PIERCING: host CSS custom properties reach shadow DOM", () 
 
     await assignSession(page, SESSION_FIXTURE);
 
-    // Capture the baseline "Needs review" chip color — .chip.review uses
-    // `color: var(--k-brand)` directly (both fixture items are undecided).
+    // Capture the baseline "Needs review" dot — .chip.review::before paints
+    // `--k-brand` directly (both fixture items are undecided).
     const baselineChipColor: string = await page.evaluate(() => {
       const host = document.getElementById("wbe");
       if (!host?.shadowRoot) return "";
       const el = host.shadowRoot.querySelector<HTMLElement>(".chip.review");
-      return el ? window.getComputedStyle(el).color : "";
+      return el ? window.getComputedStyle(el, "::before").backgroundColor : "";
     });
     expect(baselineChipColor).not.toBe("");
 
     // Override --k-brand and --k-positive on the host element.
     // CSS custom properties inherit through shadow DOM boundaries, so the
-    // shadow-internal `.chip.review { color: var(--k-brand) }` rule picks up the
-    // override. The inline style on the host has higher specificity than the
-    // :host block and the .survey-workbench-embed block inside the shadow.
+    // shadow-internal `.chip.review::before` rule picks up the override. The
+    // inline style on the host has higher specificity than the :host block and
+    // the .survey-workbench-embed block inside the shadow.
     await page.evaluate(() => {
       const host = document.getElementById("wbe")!;
       host.style.setProperty("--k-brand", "rgb(255, 0, 128)");
@@ -538,7 +538,7 @@ test.describe("THEME PIERCING: host CSS custom properties reach shadow DOM", () 
         const host = document.getElementById("wbe");
         if (!host?.shadowRoot) return false;
         const el = host.shadowRoot.querySelector<HTMLElement>(".chip.review");
-        return el ? window.getComputedStyle(el).color !== baseline : false;
+        return el ? window.getComputedStyle(el, "::before").backgroundColor !== baseline : false;
       },
       baselineChipColor,
     );
@@ -547,7 +547,7 @@ test.describe("THEME PIERCING: host CSS custom properties reach shadow DOM", () 
       const host = document.getElementById("wbe");
       if (!host?.shadowRoot) return "";
       const el = host.shadowRoot.querySelector<HTMLElement>(".chip.review");
-      return el ? window.getComputedStyle(el).color : "";
+      return el ? window.getComputedStyle(el, "::before").backgroundColor : "";
     });
 
     // The overridden color must differ from baseline and match our injected value,
