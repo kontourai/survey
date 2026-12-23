@@ -327,8 +327,8 @@ const HOSTED_CARD_EXTRA_CSS = `.hint{font-size:11px;color:var(--k-text-muted);ma
 .btn:disabled{cursor:not-allowed;opacity:.6}
 .btn:disabled:hover{background:var(--k-panel-raised);border-color:var(--k-line-strong);color:var(--k-text-muted)}
 .btn.active,.btn.active:disabled{opacity:1}
-.btn-accept.active,.btn-accept.active:hover{background:color-mix(in srgb,var(--k-positive) 16%,transparent);border-color:var(--k-positive);color:var(--k-positive)}
-.btn-hold.active,.btn-hold.active:hover{background:color-mix(in srgb,var(--k-caution) 16%,transparent);border-color:var(--k-caution);color:var(--k-caution)}
+.btn-accept.active,.btn-accept.active:hover{background:color-mix(in srgb,var(--k-positive) 14%,transparent);border-color:var(--k-positive);color:var(--k-positive)}
+.btn-hold.active,.btn-hold.active:hover{background:color-mix(in srgb,var(--k-caution) 14%,transparent);border-color:var(--k-caution);color:var(--k-caution)}
 .feedback{font-size:12px;color:var(--k-text)}
 @media (max-width:320px){body{padding:10px}}`;
 

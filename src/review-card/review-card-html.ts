@@ -81,10 +81,10 @@ export const REVIEW_CARD_TOKENS_CSS = `:root {
        and source link use --k-brand as text, so light mode takes @kontourai/ui's
        survey light brand, retinted in 1.18 to clear 4.5:1. */
     --k-brand: #107e6d;
-    --k-positive: #168257;
-    --k-caution: #8a5a00;
-    --k-negative: #c83b3b;
-    --k-active: #3f6fd6;
+    --k-positive: #246e47;
+    --k-caution: #854d00;
+    --k-negative: #b62740;
+    --k-active: #2858c2;
   }
 }`;
 
@@ -116,8 +116,8 @@ h1{font-size:15px;font-weight:700;margin:0 0 4px;overflow-wrap:anywhere}
 .btn{padding:9px 4px;border:1px solid var(--k-line-strong);border-radius:var(--k-radius-sm);background:var(--k-panel-raised);color:var(--k-text-muted);font:inherit;font-size:12px;font-weight:600;cursor:pointer;transition:background .12s,color .12s,border-color .12s}
 .btn:hover{background:var(--k-panel);border-color:var(--k-brand);color:var(--k-text)}
 .btn:focus-visible{outline:2px solid var(--k-brand);outline-offset:2px}
-.btn-accept:hover,.btn-accept.active{background:color-mix(in srgb,var(--k-positive) 16%,transparent);border-color:var(--k-positive);color:var(--k-positive)}
-.btn-hold:hover,.btn-hold.active{background:color-mix(in srgb,var(--k-caution) 16%,transparent);border-color:var(--k-caution);color:var(--k-caution)}
+.btn-accept:hover,.btn-accept.active{background:color-mix(in srgb,var(--k-positive) 14%,transparent);border-color:var(--k-positive);color:var(--k-positive)}
+.btn-hold:hover,.btn-hold.active{background:color-mix(in srgb,var(--k-caution) 14%,transparent);border-color:var(--k-caution);color:var(--k-caution)}
 .feedback{font-size:11px;color:var(--k-text-faint);margin-top:8px;min-height:16px}
 .notice{font-size:11px;color:var(--k-caution);background:color-mix(in srgb,var(--k-caution) 12%,transparent);border-radius:var(--k-radius-sm);padding:7px 10px;margin:0 0 12px}`;
 
