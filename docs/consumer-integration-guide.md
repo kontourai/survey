@@ -5,6 +5,8 @@ into Surface. A consumer should be able to keep its product workflow local while
 using Survey for the portable source, extraction, candidate, review, and result
 records.
 
+To try the review step before wiring up your own queue, [run the local example](review-console.md#try-a-fictional-listing). Make a decision on the fall hours and reload to see it replayed. Your integration replaces that temporary file with your own session store and controls which decisions can change the listing.
+
 The canonical integration path is:
 
 1. Producer creates `ReviewItem` resources from its own queue or reconciliation

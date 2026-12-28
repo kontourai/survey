@@ -14,7 +14,8 @@
  */
 
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { watch } from "node:fs";
+import { mkdtempSync, rmSync, watch, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { readFile as readFileAsync } from "node:fs/promises";
 import { resolve, join, dirname, extname, normalize, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -25,7 +26,13 @@ import {
   deriveServerReviewSessionApplyResult,
   type ServerReviewSessionRecord,
 } from "../review-workbench/server-review-session.js";
-import type { ReviewQueueSessionState } from "../review-workbench/review-queue-session.js";
+import {
+  buildReviewSessionEvents,
+  buildReviewSessionResource,
+  initialReviewQueueSessionState,
+  type ReviewQueueSessionState,
+} from "../review-workbench/review-queue-session.js";
+import { reviewWorkbenchQueueExamples } from "../review-workbench/review-workbench-data.js";
 import { attestReviewQueueExtraction, type ReviewQueueBinding } from "../review-workbench/queue-binding.js";
 import type { ReviewWorkbenchResult, ReviewQueuePresentation } from "../review-workbench/review-workbench.js";
 import type { ExtractionEnvelopeImport } from "../extraction-envelope.js";
@@ -759,6 +766,13 @@ function contentTypeGuard(req: IncomingMessage): string | undefined {
 export async function startReviewConsoleServer(
   options: ReviewConsoleServerOptions,
 ): Promise<ReviewConsoleServerHandle> {
+  return startConsole(options, resolve(options.sessionPath));
+}
+
+async function startConsole(
+  options: ReviewConsoleServerOptions,
+  sessionLabel: string,
+): Promise<ReviewConsoleServerHandle> {
   const host = options.host ?? "127.0.0.1";
   if (!LOOPBACK_HOSTS.has(host)) {
     throw new Error("survey-review-console only serves loopback addresses");
@@ -771,9 +785,6 @@ export async function startReviewConsoleServer(
   } : undefined;
   const distDir = distRoot();
   const broadcaster = createSseBroadcaster();
-  const stopWatcher = watchSessionFile(sessionPath, () => {
-    broadcaster.broadcast("update", JSON.stringify({ ts: Date.now() }));
-  });
 
   let listenPort = 0;
   const server = createServer(async (req: IncomingMessage, res: ServerResponse) => {
@@ -957,7 +968,7 @@ export async function startReviewConsoleServer(
 
       // ---- HTML shell (catch-all for GET) ----
       if (req.method === "GET" || req.method === "HEAD") {
-        const html = buildConsoleHtml(sessionPath, Boolean(producerApply));
+        const html = buildConsoleHtml(sessionLabel, Boolean(producerApply));
         send(res, 200, html, "text/html; charset=utf-8");
         return;
       }
@@ -981,6 +992,9 @@ export async function startReviewConsoleServer(
     throw new Error("Unable to determine server address");
   }
   listenPort = address.port;
+  const stopWatcher = watchSessionFile(sessionPath, () => {
+    broadcaster.broadcast("update", JSON.stringify({ ts: Date.now() }));
+  });
   const normalizedHost = host === "::1" ? "[::1]" : host;
   const url = `http://${normalizedHost}:${address.port}/`;
   let closing: Promise<void> | undefined;
@@ -1003,21 +1017,29 @@ export async function startReviewConsoleServer(
 // ---------------------------------------------------------------------------
 
 export async function runReviewConsole(args: string[]): Promise<void> {
+  if (args.length === 1 && (args[0] === "--help" || args[0] === "-h")) {
+    console.log("survey-review-console (--demo | --session <path>) [--port <number>]");
+    console.log("Try --demo for a temporary review of a fictional listing. Use --session to save decisions in your own file.");
+    return;
+  }
   let sessionPath: string | undefined;
   let port: number | undefined;
+  let demo = false;
 
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
-    if (arg === "--session") {
+    if (arg === "--demo") {
+      demo = true;
+    } else if (arg === "--session") {
       const next = args[++i];
-      if (!next) throw new Error("--session requires a path argument");
+      if (!next || next.startsWith("--")) throw new Error("--session requires a path argument");
       sessionPath = next;
     } else if (arg === "--port") {
       const next = args[++i];
       if (!next) throw new Error("--port requires a number argument");
       const parsed = Number(next);
-      if (!Number.isInteger(parsed) || parsed < 1 || parsed > 65535) {
-        throw new Error(`--port must be an integer between 1 and 65535, got: ${next}`);
+      if (!Number.isInteger(parsed) || parsed < 0 || parsed > 65535) {
+        throw new Error(`--port must be an integer between 0 and 65535, got: ${next}`);
       }
       port = parsed;
     } else {
@@ -1025,14 +1047,20 @@ export async function runReviewConsole(args: string[]): Promise<void> {
     }
   }
 
-  if (!sessionPath) {
-    throw new Error("--session <path> is required");
+  if (demo === Boolean(sessionPath)) {
+    throw new Error("Choose --demo for a temporary example or --session <path> for a saved review.");
   }
 
-  const handle = await startReviewConsoleServer({ sessionPath, port: port ?? 4243 });
+  const handle = sessionPath
+    ? await startReviewConsoleServer({ sessionPath, port: port ?? 4243 })
+    : await startDemo(port);
   console.log(`Survey Review Console running at ${handle.url}`);
-  console.log(`Session file: ${resolve(sessionPath)}`);
-  console.log(`Press Ctrl+C to stop.`);
+  if (sessionPath) {
+    console.log(`Session file: ${resolve(sessionPath)}`);
+    console.log("Press Ctrl+C to stop.");
+  } else {
+    console.log("Compare the fall hours, choose a value, then reload. Ctrl+C clears this example.");
+  }
 
   process.on("SIGINT", () => {
     handle.close().then(() => process.exit(0)).catch(() => process.exit(1));
@@ -1040,4 +1068,31 @@ export async function runReviewConsole(args: string[]): Promise<void> {
   process.on("SIGTERM", () => {
     handle.close().then(() => process.exit(0)).catch(() => process.exit(1));
   });
+}
+
+async function startDemo(port?: number): Promise<ReviewConsoleServerHandle> {
+  // Start from canonical examples. The default MCP session may contain saved decisions.
+  const snapshot = initialReviewQueueSessionState(reviewWorkbenchQueueExamples.filter(item =>
+    item.metadata.name === "public-directory-hours" || item.metadata.name === "public-directory-phone"));
+  const events = buildReviewSessionEvents(snapshot);
+  const session = buildReviewSessionResource(snapshot, events);
+  const dir = mkdtempSync(join(tmpdir(), "survey-demo-"));
+  const sessionPath = join(dir, "review.json");
+  const cleanup = () => rmSync(dir, { recursive: true, force: true });
+  try {
+    writeFileSync(sessionPath, JSON.stringify({ session, snapshot, events }), { mode: 0o600 });
+    const handle = await startConsole({
+      sessionPath,
+      port,
+      presentation: {
+        title: "What should families see in the fall listing?",
+        context: "Compare the new hours and phone number with the source text. These example decisions stay local.",
+      },
+    }, "Demo · Cleared on exit");
+    process.once("exit", cleanup);
+    return handle;
+  } catch (error) {
+    cleanup();
+    throw error;
+  }
 }
