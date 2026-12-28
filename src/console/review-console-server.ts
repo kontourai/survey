@@ -294,8 +294,8 @@ body {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 0 16px;
-  height: 48px;
+  padding: var(--k-space-3) max(var(--k-space-4), (100% - 72rem) / 2);
+  min-height: calc(var(--k-space-6) + var(--k-space-5));
   border-bottom: 1px solid var(--k-line, rgba(150,180,210,0.12));
   background: var(--k-panel, #111824);
   flex-shrink: 0;
@@ -304,11 +304,10 @@ body {
   z-index: 50;
 }
 .console-topbar-logo {
-  font-family: var(--k-font-mono, "IBM Plex Mono", monospace);
-  font-size: 11px;
+  font-family: var(--k-font-ui);
+  font-size: var(--k-text-md);
   color: var(--k-brand, #5ce0c6);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: 0;
   font-weight: 700;
   display: flex;
   align-items: center;
@@ -381,6 +380,19 @@ body {
 #review-workbench {
   flex: 1;
   min-height: 0;
+  container-type: inline-size;
+  padding: var(--k-space-5) var(--k-space-4);
+  background: var(--k-bg);
+}
+#review-workbench .workbench-shell { width: min(100%, 72rem); }
+#review-workbench .review { box-shadow: none; background: transparent; border: 0; }
+#review-workbench .rhead { padding: 0 0 var(--k-space-5); }
+#review-workbench .queue-controls { padding-inline: 0; background: transparent; }
+#review-workbench .fields { padding-inline: 0; }
+@media (max-width: 36rem) {
+  .console-topbar { flex-wrap: wrap; }
+  .console-topbar-path { order: 3; flex-basis: 100%; }
+  .console-topbar-actions { margin-left: auto; }
 }
 </style>
 <!-- Apply persisted theme before first paint -->

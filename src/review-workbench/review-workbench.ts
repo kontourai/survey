@@ -1227,7 +1227,12 @@ function renderReviewQueueSessionHtml(
           <span><b data-testid="fields-changed-count">${totalCount}</b> field${totalCount === 1 ? "" : "s"} to review</span>
         </div>
         <div class="progress">
-          <div class="bar"><i style="width:${progressPct}%"></i></div>
+          <svg class="review-ring" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true">
+            <circle cx="24" cy="24" r="20" fill="none" stroke="var(--k-line-strong)" stroke-width="4"/>
+            <circle cx="24" cy="24" r="20" fill="none" stroke="var(--k-brand)" stroke-width="4" pathLength="100"
+              transform="rotate(-90 24 24)" stroke-dasharray="${progressPct} 100"/>
+            <text x="24" y="28" text-anchor="middle" fill="currentColor">${progressPct}%</text>
+          </svg>
           <span class="ptext"><b data-testid="decided-count">${decidedCount}</b> of <b>${totalCount}</b> decided</span>
           ${hideApply ? "" : `<button class="apply" type="button" data-testid="apply-button"${decidedCount === 0 ? " disabled" : ""}>Apply ${decidedCount} decision${decidedCount === 1 ? "" : "s"}</button>`}
         </div>
