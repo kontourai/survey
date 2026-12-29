@@ -1,19 +1,32 @@
 # Survey Review Console
 
-`survey-review-console` is a standalone local dashboard for reviewing a session file in your browser. It is the survey equivalent of `surface console` and `flow console`.
+`survey-review-console` lets you compare a proposed change with its source and save your decision locally.
 
-## Start the console
+## Try a fictional listing
+
+In a checkout with dependencies installed, use Node.js 22 or newer and run
 
 ```sh
-npx --yes --package=@kontourai/survey@8.0.0 survey-review-console --session path/to/session.json
+npm run build && node bin/survey-review-console.mjs --demo
+```
+
+Open the printed URL. The listing says 9am. A fall notice says 8am. Choose **Use proposed** on **Hours**, then reload. One decision remains saved and the phone number is still open. The example uses the real session writer in a new temporary directory. Ctrl+C removes it. No workflow receives the changes.
+
+With a package built from this source, run `survey-review-console --demo`. The npm release at 9.2.1 supports saved sessions only.
+
+## Start the console with your own session
+
+```sh
+npx --yes --package=@kontourai/survey@9.2.1 survey-review-console --session path/to/session.json
 ```
 
 Options:
 
 | Flag | Description |
 | --- | --- |
-| `--session <path>` | Path to the session JSON file (read and updated in-place). Required. |
-| `--port <number>` | TCP port to listen on. Defaults to 4243. |
+| `--demo` | Start a fresh example. Cannot be combined with `--session`. |
+| `--session <path>` | Review and update your session JSON file in place. Required unless using `--demo`. |
+| `--port <number>` | Defaults to 4243 for saved sessions. Demo mode picks a free port. |
 
 The server binds to `127.0.0.1` (loopback only). Open the printed URL in your browser.
 

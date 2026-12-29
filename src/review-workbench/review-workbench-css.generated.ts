@@ -740,7 +740,7 @@ export const REVIEW_WORKBENCH_CSS: string = `/* Bundled, scoped Survey Review Wo
 }
 
 .survey-workbench-embed .workbench-shell{
-  max-width: 940px;
+  max-width: 72rem;
   margin: 0 auto;
 }
 
@@ -755,7 +755,7 @@ export const REVIEW_WORKBENCH_CSS: string = `/* Bundled, scoped Survey Review Wo
 }
 
 .survey-workbench-embed .rhead{
-  padding: 20px 22px;
+  padding: var(--k-space-5);
   border-bottom: 1px solid var(--k-line);
   display: grid;
   gap: 14px;
@@ -769,15 +769,15 @@ export const REVIEW_WORKBENCH_CSS: string = `/* Bundled, scoped Survey Review Wo
 }
 
 .survey-workbench-embed .rhead .eyebrow{
-  font-size: 12px;
+  font: 500 var(--k-text-xs) var(--k-font-mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--k-faint);
+  color: var(--k-brand);
 }
 
 .survey-workbench-embed .rhead h1{
   margin: 2px 0 0;
-  font-size: 21px;
+  font: 550 var(--k-text-2xl)/1.15 var(--k-font-display);
   line-height: 1.2;
   text-wrap: balance;
   letter-spacing: -0.01em;
@@ -816,24 +816,12 @@ export const REVIEW_WORKBENCH_CSS: string = `/* Bundled, scoped Survey Review Wo
   flex-wrap: wrap;
 }
 
-.survey-workbench-embed .bar{
-  flex: 1;
-  min-width: 80px;
-  height: 7px;
-  border-radius: 999px;
-  background: var(--k-sunken);
-  overflow: hidden;
-  border: 1px solid var(--k-line);
+.survey-workbench-embed .review-ring{
+  flex: none;
+  font: 600 var(--k-text-xs) var(--k-font-mono);
+  color: var(--k-text);
 }
-
-.survey-workbench-embed .bar > i{
-  display: block;
-  height: 100%;
-  background: var(--k-brand);
-  border-radius: 999px;
-  transition: width 0.35s cubic-bezier(0.2, 0.7, 0.3, 1);
-}
-
+.survey-workbench-embed .progress .apply{ margin-inline-start: auto; }
 /* \`.progress\` is a generic class name, and a host page may well have its own —
    @kontourai/ui ships an unscoped \`.progress span { background: linear-gradient(…) }\`
    that painted a gradient straight over this element's text in an embed. The
@@ -886,19 +874,23 @@ export const REVIEW_WORKBENCH_CSS: string = `/* Bundled, scoped Survey Review Wo
 /* ---------- field cards ---------- */
 
 .survey-workbench-embed .fields{
+  padding: var(--k-space-4);
+  background: var(--k-bg);
+  gap: var(--k-space-4);
   display: flex;
   flex-direction: column;
 }
 
 .survey-workbench-embed .field{
   display: grid;
-  grid-template-columns: 4px 1fr;
-  gap: 0;
-  border-top: 1px solid var(--k-line);
+  grid-template-columns: var(--k-space-1) minmax(0, 1fr);
+  background: var(--k-panel);
+  border-radius: var(--k-radius-md);
+  border: var(--k-border-thin) solid var(--k-line-strong);
 }
 
-.survey-workbench-embed .field:first-child{
-  border-top: 0;
+.survey-workbench-embed .field .stripe{
+  border-radius: var(--k-radius-md) 0 0 var(--k-radius-md);
 }
 
 .survey-workbench-embed .stripe{
@@ -927,7 +919,7 @@ export const REVIEW_WORKBENCH_CSS: string = `/* Bundled, scoped Survey Review Wo
 }
 
 .survey-workbench-embed .fname{
-  font-size: 15.5px;
+  font-size: var(--k-text-lg);
   font-weight: 650;
   letter-spacing: -0.005em;
 }
@@ -1078,8 +1070,8 @@ export const REVIEW_WORKBENCH_CSS: string = `/* Bundled, scoped Survey Review Wo
 }
 
 .survey-workbench-embed .editrow .ehint{
-  font-size: 11.5px;
-  color: var(--k-faint);
+  font-size: var(--k-text-sm);
+  color: var(--k-text-muted);
   white-space: nowrap;
 }
 
@@ -1117,6 +1109,7 @@ export const REVIEW_WORKBENCH_CSS: string = `/* Bundled, scoped Survey Review Wo
 
 .survey-workbench-embed .prov{
   display: grid;
+  align-content: start;
   gap: 9px;
   padding: 11px 13px;
   border-radius: var(--k-radius-sm);
@@ -1161,7 +1154,8 @@ export const REVIEW_WORKBENCH_CSS: string = `/* Bundled, scoped Survey Review Wo
 }
 
 .survey-workbench-embed .excerpt{
-  font-size: 13px;
+  font-size: var(--k-text-md);
+  line-height: var(--k-leading-normal);
   color: var(--k-text);
 }
 
@@ -1830,6 +1824,40 @@ export const REVIEW_WORKBENCH_CSS: string = `/* Bundled, scoped Survey Review Wo
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* The decision follows the comparison in reading order. On wider hosts put the
+   supporting quote beside the values so the reviewer can compare both at once. */
+@container (min-width: 58rem) {
+  .survey-workbench-embed .fbody:has(> .diff + .prov){
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: var(--k-space-4);
+    padding: var(--k-space-5);
+  }
+  .survey-workbench-embed .fbody > *{ grid-column: 1 / -1; }
+  .survey-workbench-embed .fbody:has(> .diff + .prov) > .diff{ grid-column: 1; }
+  .survey-workbench-embed .fbody > .diff + .prov{ grid-column: 2; }
+}
+@container (max-width: 36rem) {
+  .survey-workbench-embed .fields{ padding: var(--k-space-2); }
+  .survey-workbench-embed .fbody{ padding: var(--k-space-3); }
+}
+
+@container (min-width: 58rem) {
+  .survey-workbench-embed .rhead{ grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--k-space-2); }
+  .survey-workbench-embed .rhead .progress{ grid-column: 2; grid-row: 1 / 3; }
+  .survey-workbench-embed .rhead .meta{ grid-column: 1; }
+}
+.survey-workbench-embed .rhead .eyebrow{ margin: 0 0 var(--k-space-2); }
+.survey-workbench-embed .val.proposed{ background: var(--k-active-soft); border-color: var(--k-active); }
+.survey-workbench-embed .val.proposed .vlbl{ color: var(--k-active); }
+.survey-workbench-embed .val .vtext{ font-size: var(--k-text-lg); line-height: var(--k-leading-normal); }
+.survey-workbench-embed .prov .excerpt q{ display: block; font: 500 var(--k-text-lg)/var(--k-leading-normal) var(--k-font-display); }
+.survey-workbench-embed .field .prov:not(.import-notes){
+  background: color-mix(in srgb, var(--k-brand) 6%, var(--k-panel));
+  border-color: transparent;
+  border-inline-start: var(--k-border-thick) solid var(--k-brand);
+}
+.survey-workbench-embed .fbody .fname{ font-style: normal; }
 
 
 .survey-workbench-embed {

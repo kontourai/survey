@@ -1,16 +1,17 @@
 import assert from "node:assert/strict";
 import { execFile, spawn } from "node:child_process";
 import { once } from "node:events";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { createInterface } from "node:readline";
 import test from "node:test";
 import { promisify } from "node:util";
+import { buildReviewSessionEvents, type ReviewQueueSessionState } from "../../src/review-workbench/review-queue-session.js";
 
 const execFileAsync = promisify(execFile);
 
-test("packed Survey CLI serves modern and legacy MCP from a clean consumer", async () => {
+test("packed Survey serves modern and legacy MCP and an isolated review demo from a clean consumer", async () => {
   const workspace = await mkdtemp(join(tmpdir(), "survey-mcp-package-"));
   const packDir = join(workspace, "pack");
   const consumer = join(workspace, "consumer");
@@ -73,10 +74,51 @@ test("packed Survey CLI serves modern and legacy MCP from a clean consumer", asy
     await exerciseInstalledServer(cli, fixture, consumer, "modern");
     await exerciseInstalledServer(cli, fixture, consumer, "legacy");
     await exerciseInstalledReviewCard(packageRoot, consumer);
+    await exerciseConsoleDemo(consumer, fixture);
   } finally {
     await rm(workspace, { recursive: true, force: true });
   }
 });
+
+async function exerciseConsoleDemo(cwd: string, fixture: string): Promise<void> {
+  const cli = join(cwd, "node_modules", ".bin", "survey-review-console");
+  const original = await readFile(fixture);
+  await assert.rejects(execFileAsync(cli, ["--demo", "--session", fixture], { cwd, timeout: 5000 }), /Choose --demo/);
+  const temp = join(cwd, "temp");
+  await mkdir(temp);
+  const demo = spawn(cli, ["--demo"], { cwd, env: { ...process.env, TMPDIR: temp, TEMP: temp, TMP: temp } });
+  const exit = once(demo, "exit");
+  try {
+    const lines = createInterface({ input: demo.stdout });
+    const [line] = await once(lines, "line", { signal: AbortSignal.timeout(5000) });
+    const url = line.match(/http:\/\/127\.0\.0\.1:\d+\//)?.[0];
+    assert.ok(url);
+    const read = async () => (await fetch(url + "api/session")).json() as Promise<{
+      state: ReviewQueueSessionState;
+      revision: string;
+    }>;
+    const { state, revision } = await read();
+    assert.deepEqual(state.items.map(item => item.spec.target), ["hours", "phoneNumber"]);
+    assert.deepEqual(state.decisionsByItemName, {});
+    const decisionsByItemName = { "public-directory-hours": "accept-proposed" } as const;
+    const events = buildReviewSessionEvents({ ...state, decisionsByItemName })
+      .filter(event => event.spec.eventType.startsWith("decision-"));
+    const saved = await fetch(url + "api/events", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ events, baseRevision: revision }),
+    });
+    assert.equal(saved.status, 200);
+    assert.deepEqual((await read()).state.decisionsByItemName, decisionsByItemName);
+    assert.equal((await fetch(url + "api/apply", { method: "POST" })).status, 404);
+    assert.deepEqual(await readFile(fixture), original);
+    assert.equal((await readdir(temp)).filter(name => name.startsWith("survey-demo-")).length, 1);
+  } finally {
+    demo.kill("SIGTERM");
+    await exit;
+  }
+  assert.deepEqual(await readdir(temp), []);
+}
 
 /**
  * The packed `@kontourai/survey/review-card` subpath resolves from a clean

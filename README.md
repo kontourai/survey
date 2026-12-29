@@ -15,6 +15,18 @@
 
 ---
 
+## Should the fall listing open at 8 or 9?
+
+Try a local review with fictional data. From this checkout with dependencies installed and Node.js 22 or newer, run
+
+```sh
+npm run build && node bin/survey-review-console.mjs --demo
+```
+
+Open the printed URL. Compare **Hours** with the fall notice, choose **Use proposed** and reload. The hours stay accepted while the phone number still needs a decision. Ctrl+C clears the example. Nothing is published.
+
+The installed command is `survey-review-console --demo` in builds that include this feature. The 9.2.1 npm release requires a [session file](docs/review-console.md).
+
 Every "verified" value in a data product has a story: where it was observed, what was extracted, what the alternatives were, who reviewed it, and what they decided. Most systems throw that story away the moment a human clicks approve — leaving a bare value nobody can re-inspect.
 
 Survey is the contract that keeps the story. Producers own acquisition, parsing, ranking, review UX, and vertical policy; Survey owns the portable record shapes for the **source → extraction → candidate → review → claim** chain, and projects them into [Surface](https://kontourai.io/surface) Trust Bundles — so downstream trust reports, consoles, and [Flow](https://kontourai.github.io/flow/) gates can see not just the value, but the evidence and the review posture behind it.
@@ -249,10 +261,10 @@ navigable without changing canonical review events or exports. See
 Spawn a loopback browser dashboard backed directly by a session file:
 
 ```sh
-npx survey-review-console --session path/to/session.json [--port 4243]
+npx --yes --package=@kontourai/survey@9.2.1 survey-review-console --session path/to/session.json
 ```
 
-Opens the full Review Workbench in your browser. Every decision you make is persisted back to the session file atomically via the same `deriveServerReviewSessionApplyResult` validation the MCP server uses. An SSE stream watches the file for changes, so the browser and any concurrent MCP agent converge live on the same event queue — no page refresh required. See [docs/review-console.md](docs/review-console.md).
+Open the printed URL. The console saves decisions to the session file and validates them with the same `deriveServerReviewSessionApplyResult` function as the MCP server. The browser watches for changes from other reviewers. See [docs/review-console.md](docs/review-console.md).
 
 ## Where Survey fits
 
