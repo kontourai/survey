@@ -1,5 +1,17 @@
 # Changelog
 
+## [9.3.0](https://github.com/kontourai/survey/compare/v9.2.1...v9.3.0) (2026-12-29)
+
+
+### Features
+
+* start an isolated review and inspect evidence beside each choice ([#398](https://github.com/kontourai/survey/issues/398)) ([b6f7a95](https://github.com/kontourai/survey/commit/b6f7a954ab9bb362cde7b4f514728cafcefc1213))
+
+
+### Fixes
+
+* let the review console stop with a browser tab still open ([#400](https://github.com/kontourai/survey/issues/400)) ([ec7a15d](https://github.com/kontourai/survey/commit/ec7a15d33d129f434a02e5ed93a40f0f368d5834))
+
 ## [9.2.1](https://github.com/kontourai/survey/compare/v9.2.0...v9.2.1) (2026-12-23)
 
 
