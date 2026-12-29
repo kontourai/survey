@@ -27,6 +27,39 @@ async function fixture(apply = async (_input: ReviewConsoleApplyInput) => ({ ref
   return { root, sessionPath, handle, snapshot, get, post, resolve, calls: () => calls, close: async () => { await handle.close(); await rm(root, { recursive: true }); } };
 }
 
+test("shutdown drains an in-flight producer write and its receipt", { timeout: 5000 }, async () => {
+  let started!: () => void;
+  let finish!: () => void;
+  const applying = new Promise<void>(resolve => { started = resolve; });
+  const release = new Promise<void>(resolve => { finish = resolve; });
+  const f = await fixture(async () => {
+    started();
+    await release;
+    return { reference: "workflow:saved", summary: "Review saved" };
+  });
+  try {
+    await f.resolve();
+    const response = f.post("apply", { baseRevision: (await f.get()).revision });
+    await applying;
+    const closed = f.handle.close();
+    finish();
+    const result = await response;
+    assert.equal(result.status, 200);
+    await result.text();
+    await Promise.race([
+      closed,
+      new Promise<never>((_, reject) => {
+        setTimeout(() => reject(new Error("Shutdown waited for keep-alive after saving")), 1500).unref();
+      }),
+    ]);
+    assert.equal(JSON.parse(await readFile(f.sessionPath, "utf8")).producerApplication.reference, "workflow:saved");
+    assert.equal(f.calls(), 1);
+  } finally {
+    finish();
+    await f.close();
+  }
+});
+
 test("saved review roundtrip invokes the producer once and retains its reference", async () => {
   const f = await fixture(async input => {
     assert.equal(input.results.length, 1);

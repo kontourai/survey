@@ -14,6 +14,7 @@
  */
 
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import type { Socket } from "node:net";
 import { mkdtempSync, rmSync, watch, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { readFile as readFileAsync } from "node:fs/promises";
@@ -787,7 +788,13 @@ async function startConsole(
   const broadcaster = createSseBroadcaster();
 
   let listenPort = 0;
+  let closing: Promise<void> | undefined;
   const server = createServer(async (req: IncomingMessage, res: ServerResponse) => {
+    // A request still writing when close() runs can become idle after Node's
+    // first sweep. Reap it once the response has finished and keep writes intact.
+    res.once("finish", () => {
+      if (closing) setImmediate(() => server.closeIdleConnections());
+    });
     try {
       const hostError = hostGuard(req);
       if (hostError) {
@@ -979,6 +986,13 @@ async function startConsole(
     }
   });
 
+  // Browsers may open a spare connection without starting an HTTP request.
+  // Node can leave these out of its idle keep-alive sweep during close().
+  const connections = new Set<Socket>();
+  server.on("connection", socket => {
+    connections.add(socket);
+    socket.once("close", () => connections.delete(socket));
+  });
   await new Promise<void>((resolveListen, reject) => {
     server.once("error", reject);
     server.listen(options.port ?? 0, host, () => {
@@ -997,7 +1011,6 @@ async function startConsole(
   });
   const normalizedHost = host === "::1" ? "[::1]" : host;
   const url = `http://${normalizedHost}:${address.port}/`;
-  let closing: Promise<void> | undefined;
 
   return {
     url,
@@ -1008,6 +1021,10 @@ async function startConsole(
         stopWatcher();
         broadcaster.close();
         server.close((err) => (err ? reject(err) : resolveClosed()));
+        // Never interrupt a request that has started, including producer writes.
+        for (const socket of connections) {
+          if (socket.bytesRead === 0) socket.destroy();
+        }
       }),
   };
 }
