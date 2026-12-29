@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { copyFile, readFile, mkdtemp, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
+import { connect } from "node:net";
+import { once } from "node:events";
 
 import { startReviewConsoleServer, type ReviewConsoleServerHandle } from "../src/console/review-console-server.js";
 import {
@@ -323,6 +325,26 @@ describe("bundled example session fixture", () => {
       JSON.parse(JSON.stringify(expected)),
     );
   });
+});
+
+test("close releases a spare browser connection that never made a request", async () => {
+  const { handle, tmpDir } = await makeIsolatedServer();
+  const spare = connect(handle.port, handle.host);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await once(spare, "connect");
+    await currentRevision(handle);
+    await Promise.race([
+      handle.close(),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error("Shutdown waited for a browser preconnect")), 2000);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+    spare.destroy();
+    await teardown(handle, tmpDir);
+  }
 });
 
 // A browser keeps this response open; stopping a console must not require the
